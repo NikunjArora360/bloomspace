@@ -1,6 +1,6 @@
 /* Bloomspace's own colours. Every designed page should use these names, never a loose hex.
    Night: black, falling into deep royal blue, ending in soft lavender. No white.
-   Day:   the same shape and the same fade, in white and soft sky blue.
+   Day:   the same shape and the same fade, in pale to soft lavender. No pure white.
    Blue is the highlight. Black and white are only for the small controls.
    The sky in src/app/sky.ts paints with the same values. Change them together. */
 @property --glass-a { syntax: '<color>'; inherits: true; initial-value: #c9d2f0; }
@@ -13,24 +13,24 @@
 @property --quiet { syntax: '<color>'; inherits: true; initial-value: #4a5a8a; }
 @property --control { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
 @property --control-ring { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-@property --go-a { syntax: '<color>'; inherits: true; initial-value: #05070f; }
-@property --go-b { syntax: '<color>'; inherits: true; initial-value: #1a2a6c; }
 
 :root {
   /* Night sky, top to bottom */
-  --night-0: #000000; --night-1: #060c36; --night-2: #1a30c4; --night-3: #6268f0; --night-4: #ac9cf6;
+  --night-0: #000000; --night-1: #080b30; --night-2: #262ea8; --night-3: #7a74d8; --night-4: #aa9ee2;
   /* Day sky, top to bottom */
-  --day-0: #ffffff; --day-1: #e4eefd; --day-2: #b6d4fc; --day-3: #78b0fa; --day-4: #5292f3;
+  --day-0: #f5f2fe; --day-1: #e8e3fa; --day-2: #d0c8f2; --day-3: #b4aae8; --day-4: #968ede;
   --blue: #2450e6;
+  --go: #15172b; --go-down: #000000;      /* Generate: one colour, darker when pressed */
+  --chip-on: #575a99;                     /* a chip that has been clicked */
   --face: 'Manrope Variable', system-ui, sans-serif;
   --turn: 1100ms cubic-bezier(.65, 0, .35, 1); /* night to day */
   --touch: 260ms cubic-bezier(.2, .8, .2, 1);  /* anything answering a click */
 }
 :root, :root[data-theme='dark'] {
   --glass-a: rgb(212 221 246 / .95); --glass-b: rgb(226 238 252 / .95); --rim: rgb(255 255 255 / .62); --shade: rgb(1 6 30 / .55); --edge: rgb(255 255 255 / 0);
-  --chip: rgb(255 255 255 / .46); --ink: #0a1230; --quiet: #56607f; --control: #ffffff; --control-ring: rgb(255 255 255 / .26); --go-a: #07080d; --go-b: #3b3a66;
+  --chip: rgb(255 255 255 / .46); --ink: #0a1230; --quiet: #56607f; --control: #ffffff; --control-ring: rgb(255 255 255 / .26);
 }
 :root[data-theme='light'] {
-  --glass-a: rgb(190 209 246 / .92); --glass-b: rgb(207 225 252 / .92); --edge: rgb(50 104 214 / .3); --rim: rgb(255 255 255 / 1); --shade: rgb(24 66 160 / .42);
-  --chip: rgb(255 255 255 / .55); --ink: #0a1230; --quiet: #46567f; --control: #070b18; --control-ring: rgb(7 11 24 / .18); --go-a: #07080d; --go-b: #3b3a66;
+  --glass-a: rgb(203 195 240 / .92); --glass-b: rgb(218 214 247 / .92); --edge: rgb(88 78 178 / .32); --rim: rgb(255 255 255 / 1); --shade: rgb(62 50 140 / .42);
+  --chip: rgb(255 255 255 / .55); --ink: #0a1230; --quiet: #4c4c7c; --control: #070b18; --control-ring: rgb(7 11 24 / .18);
 }

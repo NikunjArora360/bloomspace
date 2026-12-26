@@ -14,13 +14,13 @@ void main() {
   float bump = sin(3.14159 * day) * .07;
   float h = mix(.5, .56, day) + bump + lift * .05 + wide * (1.35 * x * x + .12 * x) + .016 * sin(time * .16 + x * 4.) + .011 * sin(time * .11 - x * 7.);
   float s = clamp(1. - uv.y / h, 0., 1.);
-  vec3 night = fade(c(0.,0.,0.), c(6.,12.,54.), c(26.,48.,196.), c(98.,104.,240.), c(172.,156.,246.), s);
-  vec3 light = fade(c(255.,255.,255.), c(228.,238.,253.), c(182.,212.,252.), c(120.,176.,250.), c(82.,146.,243.), s);
+  vec3 night = fade(c(0.,0.,0.), c(8.,11.,48.), c(38.,46.,168.), c(122.,116.,216.), c(170.,158.,226.), s);
+  vec3 light = fade(c(245.,242.,254.), c(232.,227.,250.), c(208.,200.,242.), c(180.,170.,232.), c(150.,142.,222.), s);
   // Deeper blue on the left, clearer blue on the right.
   float band = smoothstep(.28, .62, s) * (1. - smoothstep(.8, 1., s));
   night += band * x * vec3(.02, .1, .03); light += band * x * vec3(.05, .03, .0);
   // Dawn. The light climbs from the horizon, and it goes through blue. Straight from black to white would be grey.
-  float k = smoothstep(0., 1., clamp(day * 1.55 - uv.y * .55, 0., 1.)); vec3 dawn = mix(c(38.,92.,222.), c(132.,182.,253.), smoothstep(0., .7, s));
+  float k = smoothstep(0., 1., clamp(day * 1.55 - uv.y * .55, 0., 1.)); vec3 dawn = mix(c(74.,74.,186.), c(176.,166.,236.), smoothstep(0., .7, s));
   vec3 col = mix(mix(night, dawn, k), mix(dawn, light, k), k);
   // Smooth dark gradients show steps on most screens. A whisper of noise hides them.
   float n = grain(gl_FragCoord.xy) + grain(gl_FragCoord.xy + 71.7) - 1.;
