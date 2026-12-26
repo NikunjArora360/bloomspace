@@ -7,6 +7,7 @@
 @property --glass-b { syntax: '<color>'; inherits: true; initial-value: #d8e6f8; }
 @property --rim { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
 @property --shade { syntax: '<color>'; inherits: true; initial-value: #000000; }
+@property --edge { syntax: '<color>'; inherits: true; initial-value: #ffffff00; }
 @property --chip { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
 @property --ink { syntax: '<color>'; inherits: true; initial-value: #0a1230; }
 @property --quiet { syntax: '<color>'; inherits: true; initial-value: #4a5a8a; }
@@ -26,10 +27,10 @@
   --touch: 260ms cubic-bezier(.2, .8, .2, 1);  /* anything answering a click */
 }
 :root, :root[data-theme='dark'] {
-  --glass-a: rgb(212 221 246 / .95); --glass-b: rgb(226 238 252 / .95); --rim: rgb(255 255 255 / .62); --shade: rgb(1 6 30 / .55);
-  --chip: rgb(255 255 255 / .46); --ink: #0a1230; --quiet: #4d5b86; --control: #ffffff; --control-ring: rgb(255 255 255 / .26); --go-a: #04060e; --go-b: #14256e;
+  --glass-a: rgb(212 221 246 / .95); --glass-b: rgb(226 238 252 / .95); --rim: rgb(255 255 255 / .62); --shade: rgb(1 6 30 / .55); --edge: rgb(255 255 255 / 0);
+  --chip: rgb(255 255 255 / .46); --ink: #0a1230; --quiet: #56607f; --control: #ffffff; --control-ring: rgb(255 255 255 / .26); --go-a: #07080d; --go-b: #3b3a66;
 }
 :root[data-theme='light'] {
-  --glass-a: rgb(255 255 255 / .82); --glass-b: rgb(241 247 255 / .82); --rim: rgb(255 255 255 / 1); --shade: rgb(44 98 196 / .26);
-  --chip: rgb(111 160 236 / .13); --ink: #0a1230; --quiet: #5b6f9c; --control: #070b18; --control-ring: rgb(7 11 24 / .18); --go-a: #04060e; --go-b: #14256e;
+  --glass-a: rgb(190 209 246 / .92); --glass-b: rgb(207 225 252 / .92); --edge: rgb(50 104 214 / .3); --rim: rgb(255 255 255 / 1); --shade: rgb(24 66 160 / .42);
+  --chip: rgb(255 255 255 / .55); --ink: #0a1230; --quiet: #46567f; --control: #070b18; --control-ring: rgb(7 11 24 / .18); --go-a: #07080d; --go-b: #3b3a66;
 }

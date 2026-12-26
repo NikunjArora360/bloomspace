@@ -1,6 +1,6 @@
 # Demo guide
 
-Type one of these on the first page. The right flower is chosen for you.
+Type one of these on the first page. The right model is chosen for you, and you can change it on the plan.
 
 | Model | Type this | You get |
 |---|---|---|

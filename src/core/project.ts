@@ -53,7 +53,7 @@ const asset = z.object({ name: z.string().max(120), type: z.enum(['image/png', '
 export const projectSchema = z.object({
   schema: z.literal(1), id: idSchema, name: z.string().min(1).max(80), createdAt: z.number(), updatedAt: z.number(),
   phase: z.enum(PHASES), model: z.enum(MODEL_IDS as [ModelId, ...ModelId[]]), effort: z.enum(EFFORT_IDS as [EffortId, ...EffortId[]]),
-  recipe: z.string().max(40), prompt: z.string().max(4000), report: reportSchema.nullable(), asked: z.number().int().min(0), choice: z.enum(['mine', 'better']).nullable(), promise: z.string().max(400),
+  recipe: z.string().max(40), screen: z.enum(['laptop', 'phone']).optional(), prompt: z.string().max(4000), report: reportSchema.nullable(), asked: z.number().int().min(0), choice: z.enum(['mine', 'better']).nullable(), promise: z.string().max(400),
   looks: z.array(lookSchema).max(6), look: z.string().nullable(), plan: planSchema.nullable(),
   site: siteSchema, history: z.object({ done: z.array(commit).max(300), undone: z.array(commit).max(300) }),
   versions: z.array(z.object({ id: z.string(), at: z.number(), name: z.string().max(120), auto: z.boolean(), site: siteSchema })).max(30),

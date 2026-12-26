@@ -53,7 +53,7 @@ export class Session {
   notice(say: string) { clearTimeout(this.noticeTimer); this.set({ notice: say }); this.noticeTimer = window.setTimeout(() => this.set({ notice: null }), 6000) }
 
   // ---------- opening, saving, closing ----------
-  static async begin(prompt: string, model: ModelId, effort: EffortId): Promise<string> { const p = newProject(prompt.trim().slice(0, 4000), model, effort, brain.read(prompt).recipe); await store.saveProject(p); return p.id }
+  static async begin(prompt: string, model: ModelId, effort: EffortId, screen?: 'laptop' | 'phone'): Promise<string> { const p: Project = { ...newProject(prompt.trim().slice(0, 4000), model, effort, brain.read(prompt).recipe), ...(screen ? { screen } : {}) }; await store.saveProject(p); return p.id }
   static needsMore(prompt: string, model: ModelId) { return model === 'iris' && brain.read(prompt).pages === 'many' }
   static hint(prompt: string) { return findSecret(prompt) }
 
@@ -62,6 +62,7 @@ export class Session {
     addEventListener('pagehide', this.flush); document.addEventListener('visibilitychange', this.flush)
     try { await this.reload() } catch (e) { this.set({ missing: true, notice: (e as Error).message }); return }
     if (!this.state.project) { this.set({ missing: true }); return }
+    if (this.p.screen) this.set({ width: this.p.screen })
     await this.take(false)
     // A tab that is just closing needs a moment to save and let go.
     for (let i = 0; i < 4 && this.state.readOnly && !this.closed; i++) { await new Promise((r) => setTimeout(r, 200)); await this.take(false) }

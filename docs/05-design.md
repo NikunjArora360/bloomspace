@@ -37,11 +37,12 @@ Highlight blue: `#2450e6`. Text on glass: `#0a1230`.
 The light rises from the horizon and passes through blue. Fading straight from black to white would go grey. Everything on the page changes together over 1.1 seconds. People who ask their computer for less motion get a quick change instead.
 
 ## The prompt box
-- 660 wide, 166 tall, corners of 30. It grows with the text, up to about a third of the screen.
-- Frosted ice blue at night, frosted white by day, with a thin light rim and a soft shadow.
-- Four flowers choose the model: Iris, Rose, Lotus, Moonflower. The chosen one is blue.
-- The start button is black into navy, and lights up blue when there is something to send.
+- The shape of the founder's reference: about 52% of the page wide (620 to 880), three times as wide as tall. Every part scales with the width. It grows with the text.
+- Frosted ice blue at night. By day it is a darker sky blue with a fine blue edge, so it stands out from the white.
+- Four chips: Android, IOS, Mac OS, Windows. They choose the screen a project is first shown on, phone or laptop. The chosen one is white with blue text; pressing it again clears it.
+- The model is picked from the idea and can be changed on the plan.
+- The Generate button is black into a dark blue violet, and glows blue on hover.
 - Typed text is Manrope.
 
 ## The first page
-Only the sky, the prompt box and the small light switch at the top left. No words. Names appear for screen readers and on hover, and a message appears only when something is wrong.
+Only the sky, the prompt box and the small light switch at the top left. The only words are the ones inside the box. A message appears only when something is wrong.
