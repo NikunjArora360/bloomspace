@@ -4,7 +4,7 @@
 
 Bloomspace is an AI app builder that tells you the truth about your idea, then makes it beautiful. It challenges the idea first, offers a stronger version, and then builds it with you like a co-founder who cares about the business.
 
-**Status:** working builder in demo mode. The logic is real; the AI's words and sites are scripted, because no Claude API is connected yet. Only the first page is designed so far. Every other page is plain on purpose.
+**Status:** working builder in demo mode. The logic is real; the AI's words and sites are scripted, because no Claude API is connected yet.
 
 ## Run it
 

@@ -13,8 +13,8 @@
 - A caring co-founder voice
 - Different models use credits at different speeds
 - Check this repository before every build
-- Look: black into bright blue at night with no white at the bottom, white into soft blue by day, blue as the highlight ([Design rules](05-design.md))
-- First page: only the prompt box and the light switch, with no words outside the box
+- Look: black only, no light mode, no outlines, white for the one thing that matters most ([Design rules](05-design.md))
+- First page: two dotted hands around a white prompt box, with Web app and Mobile app tabs
 - Demo first: every feature works with scripted answers before we pay for the API
 - Stopping a build puts everything back, and charges only for the steps that finished
 - Technology: TypeScript, React and Vite. A site is checked data, never raw AI code
@@ -23,12 +23,11 @@
 - Free fixes for AI mistakes: open to abuse
 - Automatic self-testing after every build: too much API cost
 - Naming models after stars, builders or story sizes
-- Lavender skies: tried, then went back to blue
+- Blue and lavender skies, and light mode: replaced by the black look
 
 ## Still open
 - Final prices and credit amounts
 - Effort names (Sprout, Bud, Bloom, Midnight Bloom)
 - Which story moments make version 1
-- The design of every page after the first
 - Domain and trademark checks for Bloomspace and the model names
 - Which server, database and hosting to use

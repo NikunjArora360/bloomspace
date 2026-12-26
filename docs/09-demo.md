@@ -1,6 +1,6 @@
 # Demo guide
 
-Type one of these on the first page. The right model is chosen for you, and you can change it on the plan.
+Type one of these on the first page, or press Generate while an example is being typed. The right model is chosen for you, and you can change it on the plan.
 
 | Model | Type this | You get |
 |---|---|---|

@@ -9,7 +9,7 @@
 **Done when** someone new can go from idea to launched sample app without help.
 
 ## Step 2: prove the design
-**Started.** The first page is designed. The remaining pages come next, one at a time, from supplied inspirations.
+**Built.** Every page now wears the black look. Still to do: score it by hand.
 
 ## Step 3: connect Claude
 Idea check first, then plan mode, then full builds. Measure about 20 real builds.

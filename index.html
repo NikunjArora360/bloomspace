@@ -3,12 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
     <title>Bloomspace</title>
-    <style>html[data-first][data-theme='dark']{background:#000;color-scheme:dark}html[data-first][data-theme='light']{background:#fff}</style>
-    <script>
-      // The right sky before anything loads, so there is never a white flash at night.
-      ;(function (d) { var t = 'dark'; try { t = localStorage.getItem('bloomspace:theme') === 'light' ? 'light' : 'dark' } catch (e) {} d.dataset.theme = t; if (!location.hash.replace(/^#\/?/, '')) d.dataset.first = '' })(document.documentElement)
-    </script>
+    <style>html{background:#000;color-scheme:dark}</style>
   </head>
   <body>
     <div id="app"></div>

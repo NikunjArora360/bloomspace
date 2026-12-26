@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Session, State } from './session'
+import { Icon } from './Icon'
 import { contrast } from '../core/critic'
 import { isContainer, type Action, type Op, type SiteNode } from '../core/schema'
 import { ancestors, inForm, pageOf } from '../core/site'
@@ -16,16 +17,16 @@ export function Panel({ s, st }: { s: Session; st: State }) {
   const style = (k: StyleKey, v: string) => s.commit([{ op: 'style', id: n.id, on, set: { [k]: v || null } }], `Change ${k}`)
   const props = (set: Record<string, unknown>, l: string) => s.commit([{ op: 'props', id: n.id, set }], l); const logic = (set: Record<string, unknown>, l: string) => s.commit([{ op: 'logic', id: n.id, set }], l)
   const stat = s.score()?.nodes.find((x) => x.id === n.id); const lockedBy = [n, ...ancestors(site, n.id)].find((x) => x.locked)
-  const slide = (k: StyleKey, label: string, min: number, max: number, now: number) => <label>{label}: {val(k) || `auto (${Math.round(now)}px)`}<span className="row"><input className="grow" type="range" aria-label={label} min={min} max={max} value={parseFloat(val(k)) || Math.round(now)} onChange={(e) => style(k, `${e.target.value}px`)} />{val(k) && <button aria-label={`Reset ${label}`} onClick={() => style(k, '')}>x</button>}</span></label>
+  const slide = (k: StyleKey, label: string, min: number, max: number, now: number) => <label>{label}: {val(k) || `auto (${Math.round(now)}px)`}<span className="row"><input className="grow" type="range" aria-label={label} min={min} max={max} value={parseFloat(val(k)) || Math.round(now)} onChange={(e) => style(k, `${e.target.value}px`)} />{val(k) && <button className="icon tiny" aria-label={`Reset ${label}`} onClick={() => style(k, '')}><Icon name="close" size={13} /></button>}</span></label>
   const pick = (k: StyleKey, label: string, opts: [string, string][]) => <label>{label}<select value={val(k)} onChange={(e) => style(k, e.target.value)}><option value="">Default</option>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
   const color = (k: 'color' | 'background', label: string) => { const v = val(k); return <label>{label}<span className="row"><input type="color" aria-label={`${label}, custom`} value={/^#/.test(v) ? v : '#ffffff'} onChange={(e) => style(k, e.target.value)} /><select className="grow" value={v} onChange={(e) => style(k, e.target.value)}>{TOKENS.map(([a, b]) => <option key={a} value={a}>{b}</option>)}{/^#/.test(v) && <option value={v}>{v}</option>}</select></span></label> }
   const hiddenByRule = !stat && !n.hidden && n.type !== 'page'
   return (
     <aside className="panel" key={n.id}>
-      <div className="row"><h2 className="grow">{n.name}</h2><button aria-label="Select what it sits in" title="Select what it sits in (Esc)" onClick={() => s.act('up')}>Up</button><button aria-label="Stop selecting" onClick={() => s.select(null)}>x</button></div>
+      <div className="row"><h2 className="grow">{n.name}</h2><button aria-label="Select what it sits in" title="Select what it sits in (Esc)" onClick={() => s.act('up')}>Up</button><button className="icon tiny" aria-label="Stop selecting" onClick={() => s.select(null)}><Icon name="close" size={14} /></button></div>
       {!pageOf(site, n.id) && <p className="dim">This is on every page.</p>}{hiddenByRule && <p className="dim">Not showing right now, because of a rule. Switch to Build and use the site to bring it up.</p>}
       {stat && <p className="dim">{Math.round(stat.w)} x {Math.round(stat.h)}px{stat.chars > 0 && stat.bg ? `, contrast ${contrast(stat.color, stat.bg).toFixed(1)}` : ''}</p>}
-      <div className="row"><button onClick={() => s.act('earlier')}>Earlier</button><button onClick={() => s.act('later')}>Later</button><button onClick={() => s.act('copy')}>Copy</button><button onClick={() => props({ hidden: n.hidden ? null : true }, n.hidden ? 'Show' : 'Hide')}>{n.hidden ? 'Show' : 'Hide'}</button><button onClick={() => props({ locked: n.locked ? null : true }, n.locked ? 'Unlock' : 'Lock')}>{n.locked ? 'Unlock' : 'Lock'}</button><button onClick={() => s.act('delete')}>Delete</button></div>
+      <div className="acts"><button onClick={() => s.act('earlier')}>Earlier</button><button onClick={() => s.act('later')}>Later</button><button onClick={() => s.act('copy')}>Copy</button><button onClick={() => props({ hidden: n.hidden ? null : true }, n.hidden ? 'Show' : 'Hide')}>{n.hidden ? 'Show' : 'Hide'}</button><button onClick={() => props({ locked: n.locked ? null : true }, n.locked ? 'Unlock' : 'Lock')}>{n.locked ? 'Unlock' : 'Lock'}</button><button onClick={() => s.act('delete')}>Delete</button></div>
       {lockedBy && <p className="dim">{lockedBy === n ? 'Locked. Neither of us can change it.' : `Locked with ${lockedBy.name}.`}</p>}
       {n.sample && <p className="dim">I made this up. Change it, or <button className="link" onClick={() => props({ sample: null }, 'Keep the sample')}>keep it as true</button>.</p>}
       {n.text !== undefined && <Words key={n.text} label={n.text.includes('{{') ? 'Words and rules' : 'Words'} value={n.text} save={(text) => props({ text }, 'Change words')} />}

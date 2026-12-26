@@ -1,41 +1,40 @@
-.first{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;font-family:var(--face);transition:--glass-a var(--turn),--glass-b var(--turn),--rim var(--turn),--shade var(--turn),--edge var(--turn),--chip var(--turn),--ink var(--turn),--quiet var(--turn),--control var(--turn),--control-ring var(--turn)}
-html[data-theme=dark] .first{background:linear-gradient(var(--night-0) 45%,var(--night-1) 62%,var(--night-2) 80%,var(--night-3) 91%,var(--night-4))}
-html[data-theme=light] .first{background:linear-gradient(var(--day-0) 40%,var(--day-1) 58%,var(--day-2) 76%,var(--day-3) 90%,var(--day-4))}
-.first canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.first{position:relative;z-index:2;height:100%;display:grid;place-items:center;overflow:hidden}
+.first>.drawer-open{position:absolute;left:14px;top:12px}
 
-/* The box keeps the shape of the founder's reference: about half the page wide, three times as wide as tall. --u is 1% of its width. */
-.first .ask{--w:clamp(620px,51.8vw,880px);--u:calc(var(--w)/100);position:relative;display:flex;flex-direction:column;width:var(--w);min-height:calc(var(--u)*33.6);padding:calc(var(--u)*4.7) calc(var(--u)*2.8) calc(var(--u)*2.2) calc(var(--u)*5.1);border-radius:calc(var(--u)*6.4);background:linear-gradient(100deg,var(--glass-a),var(--glass-b) 62%);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:inset 0 0 0 1.5px var(--rim),0 0 0 1px var(--edge),0 34px 70px -26px var(--shade),0 10px 26px -12px var(--shade)}
-.first textarea{position:relative;flex:1;display:block;width:100%;min-height:calc(var(--u)*17);max-height:42vh;padding:0 8px 0 0;border:0;background:none;resize:none;outline:0;color:var(--ink);caret-color:var(--blue);font:400 calc(var(--u)*2.4)/1.5 var(--face);letter-spacing:-.005em;scrollbar-width:thin;scrollbar-color:var(--quiet) transparent}
-/* Example ideas, one at a time, where a placeholder would be. */
-.first .words{position:relative;flex:1;display:flex}
-.first .ideas{position:absolute;inset:0 8px auto 0;pointer-events:none;color:var(--quiet);font:400 calc(var(--u)*2.4)/1.5 var(--face);letter-spacing:-.005em}
-.first .ideas span{position:absolute;inset:0 0 auto 0;animation:idea-in 360ms cubic-bezier(.2,.8,.2,1) both}
-.first .ideas span.gone{animation:idea-out 260ms ease both}
-@keyframes idea-in{from{opacity:0;translate:0 9px}}@keyframes idea-out{to{opacity:0;translate:0 -9px}}
-.first .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:calc(var(--u)*1.4)}
+/* The box keeps the size of the founder's reference: about half the page wide, three times as wide as tall. --u is 1% of its width. */
+.ask{--w:clamp(620px,51.8vw,880px);--u:calc(var(--w)/100);--rad:calc(var(--u)*5);position:relative;width:var(--w)}
+.sheet{position:relative;display:flex;flex-direction:column;min-height:calc(var(--u)*33.6);padding:calc(var(--u)*4.4) calc(var(--u)*2.7) calc(var(--u)*2.7) calc(var(--u)*5);border-radius:var(--rad);background:var(--white);color:#0b0b0c}
+.words{position:relative;flex:1;display:flex}
+.words textarea{position:relative;flex:1;width:100%;min-height:calc(var(--u)*17);max-height:42vh;padding:0 8px 0 0;border:0;border-radius:0;background:none;resize:none;outline:0;color:#0b0b0c;caret-color:#0b0b0c;font:450 calc(var(--u)*2.45)/1.5 var(--face);letter-spacing:-.008em;color-scheme:light}
+.words textarea:hover,.words textarea:focus{background:none}
+.words textarea.empty{caret-color:transparent}
+.typed{position:absolute;inset:0 8px auto 0;pointer-events:none;color:#76767b;font:450 calc(var(--u)*2.45)/1.5 var(--face);letter-spacing:-.008em}
+.typed::after{content:'';display:inline-block;width:2px;height:1.1em;margin-left:2px;vertical-align:-.18em;background:#0b0b0c;animation:blink 1.05s steps(2,jump-none) infinite}
+@keyframes blink{50%{opacity:0}}
+.foot{display:flex;justify-content:flex-end}
+.go{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1);height:calc(var(--u)*7);padding:0 calc(var(--u)*3) 0 calc(var(--u)*3.6);border-radius:calc(var(--u)*3.5);background:#1b1b1e;color:#fff;font:600 calc(var(--u)*2.1)/1 var(--face)}
+.go:hover:not(:disabled){background:#2a2a2e}.go:active:not(:disabled){background:#000;scale:.97}
 
-.first .chips{display:flex;gap:calc(var(--u)*1.25)}
-.first .chips button{height:calc(var(--u)*5.8);padding:0 calc(var(--u)*3.15);border:0;border-radius:calc(var(--u)*2.9);background:var(--chip);color:var(--quiet);font:500 calc(var(--u)*2.05)/1 var(--face);white-space:nowrap;transition:color var(--touch),background var(--touch),box-shadow var(--touch),scale var(--touch)}
-.first .chips button:hover{color:var(--ink)}
-.first .chips button:active,.first .chips button[aria-pressed=true]{background:var(--chip-on);color:#fff;box-shadow:inset 0 2px 5px rgb(6 16 56/.45)}
-.first .chips button:active{scale:.96}
+/* Two folder tabs. One white shape slides between them, and its feet curve into the box. */
+.tabs{position:absolute;z-index:1;left:calc(var(--rad) + 12px);bottom:calc(100% - 1px);display:flex;gap:6px;height:44px}
+.tabs button{position:relative;z-index:1;margin-bottom:1px;display:flex;align-items:center;justify-content:center;gap:9px;width:148px;padding:0;border-radius:14px 14px 0 0;background:#111113;color:#87878d;font:600 14px/1 var(--face);transition:color 420ms ease,background 420ms ease}
+.tabs button:hover:not(:disabled){background:#1a1a1d;color:#c9c9ce}
+.tabs button:active:not(:disabled){scale:1}
+.tabs button[aria-checked=true],.tabs button[aria-checked=true]:hover:not(:disabled){background:none;color:#0b0b0c}
+.tabs i{position:absolute;z-index:2;left:0;bottom:0;width:148px;height:100%;border-radius:14px 14px 0 0;background:var(--white);translate:calc(var(--at)*154px) 0;transition:translate 560ms cubic-bezier(.45,.05,.15,1)}
+.tabs button[aria-checked=true]{z-index:3}
+.tabs i::before,.tabs i::after{content:'';position:absolute;bottom:0;width:14px;height:14px}
+.tabs i::before{right:100%;background:radial-gradient(circle at 0 0,#0000 13.5px,var(--white) 14px)}
+.tabs i::after{left:100%;background:radial-gradient(circle at 100% 0,#0000 13.5px,var(--white) 14px)}
+.ask [role=alert]{position:absolute;left:0;right:0;top:calc(100% + 18px);text-align:center;color:var(--ink)}
 
-.first .go{width:calc(var(--u)*20.7);height:calc(var(--u)*7);flex:none;padding:0;border:0;border-radius:calc(var(--u)*3.5);background:var(--go);color:#fff;font:500 calc(var(--u)*2.3)/1 var(--face);transition:scale var(--touch),box-shadow var(--touch),background var(--touch)}
-.first .go:hover{background:var(--go);color:#fff;box-shadow:0 10px 24px -10px rgb(11 18 36/.7)}
-.first .go:active{background:var(--go-down);scale:.96;box-shadow:inset 0 3px 7px rgb(255 255 255/.14)}
+/* On its way out: the words go first, then the canvas takes over from an identical white shape. */
+.ask .tabs,.ask .words,.ask .foot{transition:opacity 170ms ease,translate 220ms cubic-bezier(.5,0,.9,.4)}
+.leaving .words,.leaving .foot{opacity:0}.leaving .tabs{translate:0 46px}.leaving .sheet{z-index:3}.leaving>.drawer-open{opacity:0;transition:opacity 200ms}
+.melted .ask{visibility:hidden}
+@starting-style{.ask{opacity:0;translate:0 10px}}.ask{transition:opacity 900ms ease 120ms,translate 1100ms cubic-bezier(.2,.8,.2,1) 120ms}
 
-/* A moon that becomes a full sun: the bite taken out of the disc slides away. */
-@property --bite-x{syntax:'<length>';inherits:false;initial-value:13px}@property --bite-y{syntax:'<length>';inherits:false;initial-value:6px}
-.first .light{position:absolute;z-index:1;left:28px;top:28px;width:54px;height:30px;padding:0;border:0;border-radius:15px;background:none;box-shadow:inset 0 0 0 1.5px var(--control-ring);transition:scale var(--touch)}
-.first .light:hover{background:none}.first .light:active{scale:.94}
-.first .light::after{content:'';position:absolute;inset:-9px}
-.first .light span{position:absolute;left:6px;top:6px;width:18px;height:18px;border-radius:50%;background:var(--control);-webkit-mask:radial-gradient(circle 7.5px at var(--bite-x) var(--bite-y),#0000 96%,#000);mask:radial-gradient(circle 7.5px at var(--bite-x) var(--bite-y),#0000 96%,#000);transition:translate 720ms cubic-bezier(.6,0,.2,1),--bite-x 720ms cubic-bezier(.6,0,.2,1),--bite-y 720ms cubic-bezier(.6,0,.2,1)}
-.first .light[aria-checked=true] span{translate:24px 0;--bite-x:28px;--bite-y:-10px}
-
-.first .chips button:focus-visible,.first .go:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.first .light:focus-visible{outline:2px solid var(--control);outline-offset:4px}
-.first [role=alert]{position:absolute;left:0;right:0;top:calc(100% + 16px);margin:0;text-align:center;font-weight:600;color:var(--ink);background:linear-gradient(100deg,var(--glass-a),var(--glass-b));padding:10px 16px;border-radius:18px}
-
-@starting-style{.first .ask,.first .light{opacity:0}}.first .ask{transition:opacity 700ms ease}.first .light{transition:opacity 700ms ease,scale var(--touch)}
-::view-transition-old(root),::view-transition-new(root){animation-duration:420ms}
-@media (max-width:680px){.first .ask{--w:calc(100vw - 32px);--u:4.6px;min-height:0;padding:22px 16px 16px 20px;border-radius:28px}.first textarea,.first .ideas{font-size:16px}.first textarea{min-height:96px}.first .foot{flex-direction:column;align-items:stretch;gap:14px}.first .chips{gap:6px;justify-content:space-between}.first .chips button{flex:1 1 auto;height:36px;border-radius:18px;padding:0 10px;font-size:13px}.first .go{width:100%;height:46px;border-radius:23px;font-size:15px}.first .light{left:20px;top:20px}}
-@media (prefers-reduced-motion:reduce){.first .ideas span{animation:none}.first .ideas .gone{display:none}.first,.first *,.first *::before{transition-duration:1ms!important}::view-transition-old(root),::view-transition-new(root){animation-duration:1ms}}
+/* With no room at the sides, the hands meet above the box, so the pair is centred together. */
+@media (max-width:1079px){.first{padding-top:15vh}}
+@media (max-width:680px){.ask{--w:calc(100vw - 32px);--u:4.6px;--rad:24px}.sheet{padding:20px 14px 14px 20px}.words textarea,.typed{font-size:16px}.words textarea{min-height:110px}.go{height:44px;border-radius:22px;padding:0 18px 0 22px;font-size:15px;gap:7px}.tabs button,.tabs i{width:128px}.tabs i{translate:calc(var(--at)*134px) 0}}
+@media (prefers-reduced-motion:reduce){.tabs i,.ask,.ask *{transition-duration:1ms!important}.typed::after{animation:none}}

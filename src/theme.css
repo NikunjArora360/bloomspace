@@ -1,36 +1,21 @@
-/* Bloomspace's own colours. Every designed page should use these names, never a loose hex.
-   Night: black, falling into deep royal blue, ending in clear bright blue. No white.
-   Day:   the same shape and the same fade, in white and soft sky blue.
-   Blue is the highlight. Black and white are only for the small controls.
-   The sky in src/app/sky.ts paints with the same values. Change them together. */
-@property --glass-a { syntax: '<color>'; inherits: true; initial-value: #c9d2f0; }
-@property --glass-b { syntax: '<color>'; inherits: true; initial-value: #d8e6f8; }
-@property --rim { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-@property --shade { syntax: '<color>'; inherits: true; initial-value: #000000; }
-@property --edge { syntax: '<color>'; inherits: true; initial-value: #ffffff00; }
-@property --chip { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-@property --ink { syntax: '<color>'; inherits: true; initial-value: #0a1230; }
-@property --quiet { syntax: '<color>'; inherits: true; initial-value: #4a5a8a; }
-@property --control { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-@property --control-ring { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-
+/* Bloomspace is black. Depth comes from small steps of grey, never from outlines.
+   White is for the one thing that matters most on the screen. */
 :root {
-  /* Night sky, top to bottom */
-  --night-0: #000000; --night-1: #050f38; --night-2: #1238c8; --night-3: #346ef4; --night-4: #4e8cfc;
-  /* Day sky, top to bottom */
-  --day-0: #ffffff; --day-1: #e4eefd; --day-2: #b6d4fc; --day-3: #78b0fa; --day-4: #5292f3;
-  --blue: #2450e6;
-  --go: #0b1224; --go-down: #000000;      /* Generate: one colour, darker when pressed */
-  --chip-on: #2c4a9e;                     /* a chip that has been clicked */
+  color-scheme: dark;
+  --black: #000000;    /* the page */
+  --pane: #0b0b0c;     /* the builder's right side. The mesh in src/app/field.ts uses the same value */
+  --raised: #141416;   /* cards, the message box, menus */
+  --lift: #1d1d20;     /* controls, and cards under the cursor */
+  --press: #09090a;    /* anything being pressed */
+  --on: #2b2b2f;       /* anything switched on */
+  --white: #ffffff;
+  --ink: #ececee;
+  --quiet: #929298;
+  --faint: #5d5d63;
+  --good: #7fd6a2; --careful: #e6c07a; --bad: #ef8a80; /* only ever a small dot next to a verdict */
   --face: 'Manrope Variable', system-ui, sans-serif;
-  --turn: 1100ms cubic-bezier(.65, 0, .35, 1); /* night to day */
-  --touch: 260ms cubic-bezier(.2, .8, .2, 1);  /* anything answering a click */
-}
-:root, :root[data-theme='dark'] {
-  --glass-a: rgb(212 221 246 / .95); --glass-b: rgb(226 238 252 / .95); --rim: rgb(255 255 255 / .62); --shade: rgb(1 6 30 / .55); --edge: rgb(255 255 255 / 0);
-  --chip: rgb(255 255 255 / .46); --ink: #0a1230; --quiet: #56607f; --control: #ffffff; --control-ring: rgb(255 255 255 / .26);
-}
-:root[data-theme='light'] {
-  --glass-a: rgb(190 209 246 / .92); --glass-b: rgb(207 225 252 / .92); --edge: rgb(50 104 214 / .3); --rim: rgb(255 255 255 / 1); --shade: rgb(24 66 160 / .42);
-  --chip: rgb(255 255 255 / .55); --ink: #0a1230; --quiet: #46567f; --control: #070b18; --control-ring: rgb(7 11 24 / .18);
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+  --r-big: 16px; --r: 12px; --r-small: 9px;
+  --glide: 520ms cubic-bezier(.3, .9, .25, 1);  /* things that travel */
+  --touch: 180ms cubic-bezier(.2, .8, .2, 1);   /* things that answer */
 }

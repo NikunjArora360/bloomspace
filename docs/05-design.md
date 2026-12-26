@@ -13,37 +13,41 @@ The three directions and the design critic both work in the demo.
 
 # Our look
 
-Chosen by the founder. Blue is the highlight. Black and white are only for small controls. The values live in [`src/theme.css`](../src/theme.css), and the sky that paints them is [`src/app/sky.ts`](../src/app/sky.ts). Change both together.
+Chosen by the founder on 26 December 2026. It replaces the blue skies, which stay in the Git history. **Black only. No light mode.** The colours live in [`src/theme.css`](../src/theme.css). The hands, flower and mesh are also editable shapes in [Figma](https://www.figma.com/design/ZzCLAQyVZ3nsTHxEBr213S).
 
-## The two skies
+| Use | Colour |
+|---|---|
+| The page | `#000000` |
+| The builder's right side | `#0b0b0c` |
+| Cards, the message box, menus | `#141416` |
+| Controls | `#1d1d20` |
+| Anything switched on | `#2b2b2f` |
+| Quiet text, text | `#929298`, `#ececee` |
+| The one thing that matters most | `#ffffff` |
 
-Read each row from the top of the screen to the bottom.
+## Rules
+- **No outlines.** Depth comes from small steps of grey.
+- **Slightly curved corners** everywhere: 16 for big panels, 12 for cards, 9 for controls.
+- **Nothing bulky.** Options wait in the drawer or a small menu until they're needed.
+- **Pressed means darker.**
+- **Colour only in a small dot** beside a verdict: green, amber or red.
 
-| | 1 | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|---|
-| **Night** | `#000000` | `#050f38` | `#1238c8` | `#346ef4` | `#4e8cfc` |
-| **Day** | `#ffffff` | `#e4eefd` | `#b6d4fc` | `#78b0fa` | `#5292f3` |
+## The story, from the first page to the builder
+1. **Two hands** made of dots wait on both sides of a white prompt box. On narrow screens they meet above it.
+2. **Generate.** The box melts into one drop and becomes a small light.
+3. **The hands reach in** slowly, and the fingers touch the light.
+4. **A ripple** leaves that point. The hands fall apart into dots, and the dots become the mesh.
+5. **The mesh settles** into the builder's right side while the chat fades in. It is one scene, drawn by one file: [`src/app/field.ts`](../src/app/field.ts).
 
-Highlight blue: `#2450e6`. Text on glass: `#0a1230`.
-
-## How the fade works
-- **One shape for both.** A wide valley: the light sits low behind the prompt and climbs at both sides, slightly higher on the right.
-- **Black, or white, holds the top half.** The colour gathers at the bottom, and never sits in a band across the middle.
-- **Night ends in clear bright blue.** No white at the bottom.
-- **No lavender in the sky.** The founder tried it and went back to blue.
-- **Very fine noise** hides the steps that dark gradients show on most screens.
-
-## Switching between them
-The light rises from the horizon and passes through blue. Fading straight from black to white would go grey. Everything on the page changes together over 1.1 seconds. People who ask their computer for less motion get a quick change instead.
-
-## The prompt box
-- The shape of the founder's reference: about 52% of the page wide (620 to 880), three times as wide as tall. Every part scales with the width. It grows with the text.
-- Frosted ice blue at night. By day it is a darker sky blue with a fine blue edge, so it stands out from the page.
-- Four chips: Android, IOS, Mac OS, Windows. They choose the screen a project is first shown on, phone or laptop. A clicked chip goes dark and looks pressed in; clicking it again clears it.
-- The model is picked from the idea and can be changed on the plan.
-- The Generate button is one colour, `#0b1224`. It goes black while pressed.
-- While the box is empty, 25 example ideas take turns, one every 1.1 seconds. They stop for people who ask their computer for less motion.
-- Typed text is Manrope.
+It takes about four seconds. A click or Escape skips it. People who ask their computer for less motion go straight in.
 
 ## The first page
-Only the sky, the prompt box and the small light switch at the top left. The only words are the ones inside the box. A message appears only when something is wrong.
+- The box is about 52% of the page wide and three times as wide as tall.
+- Two folder tabs, **Web app** and **Mobile app**. One white shape slides between them. They choose the screen a project is first shown on.
+- Example ideas are typed out, taken back and typed again. Pressing Generate on an empty box uses the idea being typed.
+
+## The builder
+- **Drawer, top left:** new project, all projects, then Build, Idea, Data, Files and Roadmap, then recent projects.
+- **Chat on the left, the site on the right.** Drag between them to share the room, or hide the chat.
+- **The flower** is the AI's face, read from the founder's video. It blooms while the AI thinks or builds, and holds still while you type.
+- **The mesh** fills the right side until there is something real to see. It follows the cursor like heavy cloth and settles without bouncing.
