@@ -13,7 +13,7 @@
 - A caring co-founder voice
 - Different models use credits at different speeds
 - Check this repository before every build
-- Look: black into deep blue and soft lavender at night, pale into soft lavender by day, blue as the highlight ([Design rules](05-design.md))
+- Look: black into bright blue at night with no white at the bottom, white into soft blue by day, blue as the highlight ([Design rules](05-design.md))
 - First page: only the prompt box and the light switch, with no words outside the box
 - Demo first: every feature works with scripted answers before we pay for the API
 - Stopping a build puts everything back, and charges only for the steps that finished
@@ -23,6 +23,7 @@
 - Free fixes for AI mistakes: open to abuse
 - Automatic self-testing after every build: too much API cost
 - Naming models after stars, builders or story sizes
+- Lavender skies: tried, then went back to blue
 
 ## Still open
 - Final prices and credit amounts
