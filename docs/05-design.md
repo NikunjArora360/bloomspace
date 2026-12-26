@@ -21,7 +21,7 @@ Read each row from the top of the screen to the bottom.
 
 | | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| **Night** | `#000000` | `#050f38` | `#1238c8` | `#407cf8` | `#edf3ff` |
+| **Night** | `#000000` | `#060c36` | `#1a30c4` | `#6268f0` | `#ac9cf6` |
 | **Day** | `#ffffff` | `#e4eefd` | `#b6d4fc` | `#78b0fa` | `#5292f3` |
 
 Highlight blue: `#2450e6`. Text on glass: `#0a1230`.
@@ -29,8 +29,8 @@ Highlight blue: `#2450e6`. Text on glass: `#0a1230`.
 ## How the fade works
 - **One shape for both.** A wide valley: the light sits low behind the prompt and climbs at both sides, slightly higher on the right.
 - **Black, or white, holds the top half.** The colour gathers at the bottom, and never sits in a band across the middle.
-- **Night ends in a bright icy edge.** That edge is what makes it look shiny.
-- **Never purple.** The left is a deeper blue and the right a clearer one.
+- **Night ends in soft lavender.** No white at the bottom.
+- **Blue still leads.** Lavender only takes the place of the light blue at the bottom of the night sky.
 - **Very fine noise** hides the steps that dark gradients show on most screens.
 
 ## Switching between them

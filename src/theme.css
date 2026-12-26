@@ -1,5 +1,5 @@
 /* Bloomspace's own colours. Every designed page should use these names, never a loose hex.
-   Night: black, falling into deep royal blue, ending in a bright icy edge.
+   Night: black, falling into deep royal blue, ending in soft lavender. No white.
    Day:   the same shape and the same fade, in white and soft sky blue.
    Blue is the highlight. Black and white are only for the small controls.
    The sky in src/app/sky.ts paints with the same values. Change them together. */
@@ -18,7 +18,7 @@
 
 :root {
   /* Night sky, top to bottom */
-  --night-0: #000000; --night-1: #050f38; --night-2: #1238c8; --night-3: #407cf8; --night-4: #edf3ff;
+  --night-0: #000000; --night-1: #060c36; --night-2: #1a30c4; --night-3: #6268f0; --night-4: #ac9cf6;
   /* Day sky, top to bottom */
   --day-0: #ffffff; --day-1: #e4eefd; --day-2: #b6d4fc; --day-3: #78b0fa; --day-4: #5292f3;
   --blue: #2450e6;
