@@ -4,7 +4,20 @@
 
 Bloomspace is an AI app builder that tells you the truth about your idea, then makes it beautiful. It challenges the idea first, offers a stronger version, and then builds it with you like a co-founder who cares about the business.
 
-**Status:** planning. No code yet.
+**Status:** working builder in demo mode. The logic is real; the AI's words and sites are scripted, because no Claude API is connected yet. Only the first page is designed so far. Every other page is plain on purpose.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173. Saved projects and the example prompts are at http://localhost:5173/#/projects. `npm run check` runs the type check and the tests.
+
+What to type, and what is real: [Demo guide](docs/09-demo.md).
 
 ## The plan
 
@@ -18,6 +31,7 @@ Bloomspace is an AI app builder that tells you the truth about your idea, then m
 | [Money](docs/06-money.md) | Pricing, credits, costs, and profit estimates |
 | [Decisions](docs/07-decisions.md) | Agreed, rejected, and still open |
 | [Build plan](docs/08-build-plan.md) | What we make first, and in what order |
+| [Demo guide](docs/09-demo.md) | The four prompts, and what is real or scripted |
 
 ## Working rule
 

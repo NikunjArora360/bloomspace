@@ -13,6 +13,11 @@
 - A caring co-founder voice
 - Different models use credits at different speeds
 - Check this repository before every build
+- Look: black into deep blue at night, white into soft blue by day, blue as the highlight ([Design rules](05-design.md))
+- First page: only the prompt box and the light switch, no words
+- Demo first: every feature works with scripted answers before we pay for the API
+- Stopping a build puts everything back, and charges only for the steps that finished
+- Technology: TypeScript, React and Vite. A site is checked data, never raw AI code
 
 ## Rejected
 - Free fixes for AI mistakes: open to abuse
@@ -23,6 +28,6 @@
 - Final prices and credit amounts
 - Effort names (Sprout, Bud, Bloom, Midnight Bloom)
 - Which story moments make version 1
-- Design inspirations and visual style
+- The design of every page after the first
 - Domain and trademark checks for Bloomspace and the model names
-- Technology choices
+- Which server, database and hosting to use
