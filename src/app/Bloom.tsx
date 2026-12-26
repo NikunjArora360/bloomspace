@@ -1,20 +1,29 @@
 import { useEffect, useRef } from 'react'
-import { BLOOM } from './art'
+import type { ModelId } from '../core/models'
+import { drawFlower } from './flower'
 
-const { w: W, h: H, frames: N } = BLOOM
-const DOTS = (() => { const raw = atob(BLOOM.data); const out = new Uint8Array(raw.length * 4); for (let i = 0; i < raw.length; i++) { const b = raw.charCodeAt(i); for (let k = 0; k < 4; k++) out[i * 4 + k] = (b >> (k * 2)) & 3 } return out })()
-const LIGHT = [0, 0.4, 0.72, 1]
+const OPEN = 1.9, HOLD = 0.45, CLOSE = 1.15, BUD = 0.1
+const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
 
-/** The co-founder's face: a flower made of dots. It opens and closes while it thinks, and rests in full bloom. */
-export function Bloom({ alive = false, size = 38 }: { alive?: boolean; size?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null); const at = useRef(N - 1); const way = useRef(-1); const on = useRef(alive); on.current = alive; const kick = useRef(() => {})
+/** The flower beside the AI's words. It opens and closes while the AI is busy, and rests in full bloom. */
+export function Bloom({ alive = false, size = 34, kind = 'rose' }: { alive?: boolean; size?: number; kind?: ModelId }) {
+  const ref = useRef<HTMLCanvasElement>(null); const on = useRef(alive); on.current = alive; const kick = useRef(() => {}); const now = useRef({ open: 1, spin: 0, speed: 0, t: 0, going: false })
   useEffect(() => {
-    const c = ref.current!; const x = c.getContext('2d')!; const k = Math.max(1, Math.round(((size / W) * (devicePixelRatio || 1)) * 2) / 2); c.width = W * k; c.height = H * k; const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let id = 0, last = 0
-    const paint = () => { const f = Math.floor(at.current), t = at.current - f, a = f * W * H, b = Math.min(N - 1, f + 1) * W * H; x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; for (let i = 0; i < W * H; i++) { const v = LIGHT[DOTS[a + i]] * (1 - t) + LIGHT[DOTS[b + i]] * t; if (v < 0.03) continue; x.globalAlpha = v; x.fillRect((i % W) * k, Math.floor(i / W) * k, k * 0.82, k * 0.82) } }
-    // Asked to stop, it always finishes opening first.
-    const step = (now: number) => { id = 0; const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (!on.current) way.current = 1; at.current += way.current * dt * (way.current > 0 ? 22 : 34); if (at.current <= 0) { at.current = 0; way.current = 1 } if (at.current >= N - 1) { at.current = N - 1; way.current = -1 } paint(); if (on.current || at.current < N - 1) id = requestAnimationFrame(step) }
+    const c = ref.current!; const x = c.getContext('2d')!; const px = Math.round(size * Math.min(3, devicePixelRatio || 1)); c.width = c.height = px; const still = matchMedia('(prefers-reduced-motion: reduce)').matches; const s = now.current; let id = 0, last = 0
+    const paint = () => drawFlower(x, kind, px, s.open, s.spin)
+    const step = (at: number) => {
+      id = 0; const dt = Math.min(0.05, (at - last) / 1000 || 0); last = at
+      if (on.current && !s.going) { s.going = true; s.t = OPEN + HOLD * 0.4 } // it starts from full bloom, so it closes first
+      if (s.going) {
+        s.t += dt; const round = OPEN + HOLD + CLOSE; const back = s.t % round
+        s.open = back < OPEN ? BUD + (1 - BUD) * ease(back / OPEN) : back < OPEN + HOLD ? 1 : 1 - (1 - BUD) * ease((back - OPEN - HOLD) / CLOSE)
+        // Asked to stop, it always finishes opening first.
+        if (!on.current && back >= OPEN && back < OPEN + HOLD) { s.going = false; s.open = 1 }
+      }
+      s.speed += ((s.going ? 0.42 : 0) - s.speed) * Math.min(1, dt * 2.2); s.spin += s.speed * dt; paint(); if (s.going || on.current || s.speed > 0.004) id = requestAnimationFrame(step)
+    }
     kick.current = () => { if (!id && !still) { last = performance.now(); id = requestAnimationFrame(step) } }; paint(); if (on.current) kick.current(); return () => cancelAnimationFrame(id)
-  }, [size])
+  }, [size, kind])
   useEffect(() => { if (alive) kick.current() }, [alive])
-  return <canvas ref={ref} aria-hidden style={{ width: size, height: (size * H) / W, display: 'block', flex: 'none' }} />
+  return <canvas ref={ref} aria-hidden style={{ width: size, height: size, display: 'block', flex: 'none' }} />
 }

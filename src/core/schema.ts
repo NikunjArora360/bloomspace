@@ -16,8 +16,10 @@ const keySchema = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/, 'Bad key').re
 const exprSchema = z.string().max(300).refine((v) => { try { parseExpr(v); return true } catch { return false } }, 'That rule does not make sense')
 const textSchema = z.string().max(LIMITS.text).refine((v) => { try { parseTemplate(v); return true } catch { return false } }, 'The part in {{ }} does not make sense')
 
-export const NODE_TYPES = ['page', 'section', 'box', 'row', 'grid', 'form', 'heading', 'text', 'button', 'link', 'image', 'input', 'divider'] as const
+export const NODE_TYPES = ['page', 'section', 'box', 'row', 'grid', 'form', 'heading', 'text', 'button', 'link', 'image', 'input', 'divider', 'art'] as const
 export type NodeType = (typeof NODE_TYPES)[number]
+/** Living artwork our own code draws. A site only picks one and tunes it, so it still can't carry a script. */
+export const ART = ['sky', 'pixels', 'shift', 'seats', 'balloons', 'lights', 'skyline', 'fern', 'confetti', 'grain', 'story', 'star'] as const
 const CONTAINERS = new Set<NodeType>(['page', 'section', 'box', 'row', 'grid', 'form'])
 export const isContainer = (t: NodeType) => CONTAINERS.has(t)
 
@@ -69,7 +71,11 @@ const nodeShape = {
   when: exprSchema.optional(),
   repeat: z.object({ from: idSchema, where: exprSchema.optional(), limit: z.number().int().min(1).max(100).optional(), newest: z.boolean().optional() }).strict().optional(),
   action: z.array(actionSchema).max(5).optional(),
-  role: z.enum(['primary', 'secondary', 'header', 'footer', 'card']).optional(),
+  role: z.enum(['primary', 'secondary', 'header', 'footer', 'card', 'deco']).optional(),
+  art: z.enum(ART).optional(),
+  tune: z.record(keySchema, z.union([z.string().max(300), z.number()])).optional(),
+  /** Live values handed to the artwork, each worked out by a rule. */
+  watch: z.record(keySchema, exprSchema).optional(),
   locked: z.boolean().optional(),
   hidden: z.boolean().optional(),
   /** Placeholder content the AI wrote. The safety check will not let it go live quietly. */
@@ -78,16 +84,16 @@ const nodeShape = {
 export const nodeSchema = z.object(nodeShape).strict()
 export type SiteNode = z.infer<typeof nodeSchema>
 
-export const LOGIC_KEYS = ['action', 'when', 'repeat', 'bind', 'field', 'kind', 'options', 'required', 'href'] as const
-export const PROP_KEYS = ['name', 'text', 'level', 'src', 'alt', 'label', 'placeholder', 'role', 'locked', 'hidden', 'sample'] as const
+export const LOGIC_KEYS = ['action', 'when', 'repeat', 'bind', 'field', 'kind', 'options', 'required', 'href', 'watch'] as const
+export const PROP_KEYS = ['name', 'text', 'level', 'src', 'alt', 'label', 'placeholder', 'role', 'locked', 'hidden', 'sample', 'art', 'tune'] as const
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 export const COLOR_TOKENS = ['bg', 'surface', 'text', 'muted', 'accent', 'onAccent', 'line'] as const
-export const FONTS = ['sans', 'serif', 'mono', 'rounded'] as const
+export const FONTS = ['sans', 'serif', 'mono', 'rounded', 'tight', 'grotesk', 'news', 'wide', 'poster', 'chunky', 'pixel', 'script'] as const
 export const themeSchema = z.object({
   colors: z.object({ bg: hex, surface: hex, text: hex, muted: hex, accent: hex, onAccent: hex, line: hex }).strict(),
   heading: z.enum(FONTS), body: z.enum(FONTS),
-  radius: z.number().min(0).max(40), scale: z.number().min(1.1).max(1.6), space: z.number().min(0.5).max(2),
+  radius: z.number().min(0).max(40), scale: z.number().min(1.1).max(1.6), space: z.number().min(0.5).max(2), fields: z.enum(['box', 'line', 'soft']).optional(),
 }).strict()
 export type Theme = z.infer<typeof themeSchema>
 

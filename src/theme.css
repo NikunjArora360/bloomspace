@@ -1,13 +1,15 @@
-/* Bloomspace is black. Depth comes from small steps of grey, never from outlines.
+/* Bloomspace is almost black. Depth comes from small steps of grey, never from outlines.
    White is for the one thing that matters most on the screen. */
 :root {
   color-scheme: dark;
-  --black: #000000;    /* the page */
-  --pane: #0b0b0c;     /* the builder's right side. The mesh in src/app/field.ts uses the same value */
-  --raised: #141416;   /* cards, the message box, menus */
-  --lift: #1d1d20;     /* controls, and cards under the cursor */
-  --press: #09090a;    /* anything being pressed */
-  --on: #2b2b2f;       /* anything switched on */
+  --black: #0a0a0b;    /* the page. src/app/field.ts uses the same value */
+  --pane: #121214;     /* the builder's right side. So does the mesh, once it gets there */
+  --raised: #19191c;   /* cards, the message box, menus */
+  --lift: #222226;     /* controls, and cards under the cursor */
+  --press: #0e0e10;    /* anything being pressed */
+  --on: #313136;       /* anything switched on */
+  --box: #c6c6cb;      /* the prompt box on the first page. The liquid in src/app/field.ts uses the same value */
+  --box-ink: #0c0c0e;
   --white: #ffffff;
   --ink: #ececee;
   --quiet: #929298;

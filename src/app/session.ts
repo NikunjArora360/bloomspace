@@ -1,6 +1,5 @@
 import { demoBrain } from '../brain/demo'
 import { eventSchema, type Asked, type Turn } from '../brain/types'
-import { box, btn, h, put, row, section, t as words } from '../brain/kit'
 import { CreditError, credits, hold, settle, type Wallet } from '../core/credits'
 import { judge, review, type Snapshot, type Verdict } from '../core/critic'
 import { readValues, visibleRows, type Env, type Row } from '../core/data'
@@ -107,15 +106,15 @@ export class Session {
     const group = uid('g'); const none = { ok: false, id: '', group, changed: false }; let ticket = ''
     if (this.state.readOnly || this.state.busy) return none
     const abort = new AbortController(); this.abort = abort; this.set({ busy: { id: group, label: o.label, stop: false } })
-    try { await this.wallet((w) => { const r = hold(w, o.cost, o.label); ticket = r.id; return r.wallet }) } catch (e) { this.set({ busy: null }); this.note(e instanceof CreditError ? `${e.message} Pick a lighter model, or add demo credits at the top.` : "I couldn't reach your credits. Nothing was started."); return none }
+    try { await this.wallet((w) => { const r = hold(w, o.cost, o.label); ticket = r.id; return r.wallet }) } catch (e) { this.set({ busy: null }); this.note(e instanceof CreditError ? `${e.message} Pick a lighter model, or add demo credits.` : "I couldn't read your credits, so I haven't started anything."); return none }
     const id = this.post({ who: 'ai', text: '' }); const start = this.p; const was = this.fresh(); let free = false, changed = false, ok = false, done = 0, total = 1
     const gen = o.gen({ project: this.p, text: o.text ?? '', mode: this.state.mode, selected: this.state.selected, page: this.state.page, snap: this.snap, issues: this.issues() })
     const stopped = new Promise<never>((_, no) => abort.signal.addEventListener('abort', () => no(STOPPED), { once: true })); stopped.catch(() => {})
     try {
       for (;;) {
-        let clock = 0; const late = new Promise<never>((_, no) => { clock = window.setTimeout(() => no(new Error('I went quiet for too long.')), 60_000) })
+        let clock = 0; const late = new Promise<never>((_, no) => { clock = window.setTimeout(() => no(new Error('That took too long, so I stopped.')), 60_000) })
         const n = await Promise.race([gen.next(), stopped, late]).finally(() => clearTimeout(clock)); if (n.done) break
-        const e = eventSchema.safeParse(n.value); if (!e.success) throw new Error("I said something that didn't make sense.")
+        const e = eventSchema.safeParse(n.value); if (!e.success) throw new Error('Something came back broken, so I stopped.')
         const v = e.data
         if (v.type === 'say') this.patch(id, (m) => ({ ...m, text: (m.text + v.text).slice(0, 6000) }))
         else if (v.type === 'options') this.patch(id, (m) => ({ ...m, options: v.options }))
@@ -123,6 +122,7 @@ export class Session {
         else if (v.type === 'looks') this.change((p) => ({ ...p, looks: v.looks }))
         else if (v.type === 'plan') this.change((p) => ({ ...p, plan: v.plan }))
         else if (v.type === 'roadmap') this.change((p) => ({ ...p, roadmap: p.roadmap.cards.length ? p.roadmap : drawRoadmap(v.cards) }))
+        else if (v.type === 'asset') this.change((p) => ({ ...p, assets: { ...p.assets, [v.id]: { name: v.name, type: v.data.slice(5, v.data.indexOf(';')) as 'image/webp', data: v.data } } }))
         else if (v.type === 'free') free = true
         else if (v.type === 'propose') this.patch(id, (m) => ({ ...m, proposal: applyOps(this.p.site, v.ops, { by: 'ai', scope: 'build' }).ops, group }))
         else if (v.type === 'step') { const steps = this.p.plan?.steps.filter((s) => s.on) ?? []; total = steps.length || 1; if (v.state === 'done') done++; this.patch(id, (m) => ({ ...m, steps: (m.steps ?? steps.map((s) => ({ id: s.id, title: s.title, state: 'wait' as const }))).map((s) => (s.id === v.id ? { ...s, state: v.state } : s)) })) }
@@ -131,10 +131,10 @@ export class Session {
       ok = true
     } catch (e) {
       void gen.return().catch(() => {}); if (changed) { this.change((p) => ({ ...p, site: start.site, history: start.history, rev: p.rev + 1 })); void this.redraw() }
-      const why = e === STOPPED ? 'Stopped.' : e instanceof OpError ? e.message : (e as Error).message || 'Something broke on my side.'
+      const why = e === STOPPED ? 'Stopped.' : e instanceof OpError ? e.message : (e as Error).message || 'Something went wrong on my side.'
       if (e !== STOPPED) done = 0
       const paid = Math.floor((o.cost * done) / total); const bill = paid ? ` ${done === 1 ? 'The step I finished' : `The ${done} steps I finished`} cost ${credits(paid)}.` : ''
-      this.patch(id, (m) => ({ ...m, options: undefined, steps: m.steps?.map((s) => (s.state === 'done' ? s : { ...s, state: 'skip' as const })), text: `${m.text}${m.text ? '\n\n' : ''}${why}${changed ? ' I put everything back.' : ''}${bill}` }))
+      this.patch(id, (m) => ({ ...m, options: undefined, steps: m.steps?.map((s) => (s.state === 'done' ? s : { ...s, state: 'skip' as const })), text: `${m.text}${m.text ? '\n\n' : ''}${why}${changed ? ' Everything is back how it was.' : ''}${bill}` }))
     }
     const cost = ok ? (free ? 0 : o.cost) : Math.floor((o.cost * done) / total); await this.wallet((w) => settle(w, ticket, cost)).catch(() => {})
     if (cost || ok) this.patch(id, (m) => ({ ...m, credits: cost, ...(changed && ok ? { group } : {}) }))
@@ -148,7 +148,7 @@ export class Session {
 
   async send(raw: string) {
     const text = raw.trim().slice(0, 4000); if (!text || this.state.readOnly || !this.state.project) return
-    const key = findSecret(text); if (key) { this.notice(`That looks like ${key}. Never paste keys into a chat. I didn't save it.`); return }
+    const key = findSecret(text); if (key) { this.notice(`That looks like ${key}. Best not to paste keys in a chat. I didn't save it.`); return }
     if (this.state.busy) { if (this.state.queue.length < 10) this.set({ queue: [...this.state.queue, text] }); return }
     this.post({ who: 'you', text }); await this.answer(text); this.next()
   }
@@ -157,10 +157,10 @@ export class Session {
 
   private async answer(text: string) {
     const p = this.p
-    if (p.phase === 'talk') { if (!p.report) { await this.idea(); return } const r = await this.turn({ label: 'Arguing', cost: 0, text, gen: (a) => brain.argue(a) }); if (r.ok) this.change((q) => ({ ...q, asked: text === 'skip' ? q.report!.challenges.length : q.asked + 1 })); return }
-    if (p.phase === 'promise') { this.keepPromise(text); return }
-    if (p.phase === 'look' || p.phase === 'plan') { this.post({ who: 'ai', text: p.phase === 'look' ? 'Pick a look first. We can change everything later.' : 'Tick what you want, then press Build. We can change everything after.' }); return }
-    if (/^(please\s+)?(undo|go back|revert)( that| it| this)?[.!]?$/i.test(text)) { this.post({ who: 'ai', text: this.undo() ? 'Undone. Never happened.' : "There's nothing left to undo." }); return }
+    if (p.phase === 'talk') { if (!p.report) { await this.idea(); return } const r = await this.turn({ label: 'Thinking', cost: 0, text, gen: (a) => brain.argue(a) }); if (r.ok) this.change((q) => ({ ...q, asked: text === 'skip' ? q.report!.challenges.length : q.asked + 1 })); return }
+    if (p.phase === 'promise') { this.showLooks(); return }
+    if (p.phase === 'look' || p.phase === 'plan') { this.post({ who: 'ai', text: p.phase === 'look' ? 'Pick a direction first and I\'ll take it from there. Nothing is final, we can change it later.' : 'Press Build when the plan looks right. You can change anything afterwards.' }); return }
+    if (/^(please\s+)?(undo|go back|revert)( that| it| this)?[.!]?$/i.test(text)) { this.post({ who: 'ai', text: this.undo() ? 'Undone.' : "There's nothing left to undo." }); return }
     const cost = price('edit', p.model, p.effort); await this.turn({ label: 'Changing it', cost, text, gen: (a) => brain.edit(a), scope: this.state.mode === 'edit' ? 'design' : 'build' })
   }
   async pick(messageId: string, optionId: string) {
@@ -175,16 +175,16 @@ export class Session {
 
   // ---------- idea to building ----------
   private choose(choice: 'mine' | 'better') {
-    const r = this.p.report!; const better = choice === 'better' && r.better; this.change((p) => ({ ...p, choice, name: better ? better.name : p.name, promise: better && r.promise.better ? r.promise.better : r.promise.mine, phase: go(p.phase, 'promise') }))
-    this.post({ who: 'ai', text: `${choice === 'better' ? 'Good. That one has teeth.' : "Your idea, your call. I'm in."}\n\nBefore I build anything, we make one promise. When we get lost later, this is what I'll hold us to. Change it until it feels true.` })
+    const r = this.p.report!; const better = choice === 'better' && r.better; this.change((p) => ({ ...p, choice, name: better ? better.name : p.name, promise: better && r.promise.better ? r.promise.better : r.promise.mine }))
+    this.showLooks()
   }
-  keepPromise(text: string) { const promise = text.trim().slice(0, 200); if (!promise || this.state.busy) return; this.change((p) => ({ ...p, promise, phase: go(p.phase, 'look') })); this.post({ who: 'ai', text: `"${promise}"\n\nI'll remember that.` }); void this.turn({ label: 'Finding looks', cost: 0, gen: (a) => brain.looks(a) }) }
+  private showLooks() { this.change((p) => ({ ...p, phase: go(p.phase, 'look') })); void brain.warm(this.p.recipe).then(() => this.set({})); void this.turn({ label: 'Sketching', cost: 0, gen: (a) => brain.looks(a) }) }
   tryLook(id: string | null) { this.set({ trying: id }); void this.redraw(true) }
   looks() { const colors = this.p.inspo.flatMap((i) => i.colors ?? []).slice(0, 8); return [...this.p.looks.filter((l) => l.id !== 'yours'), ...(colors.length ? [lookFrom(colors)] : [])] }
   async pickLook(id: string) { if (this.state.busy) return; const looks = this.looks(); if (!looks.some((l) => l.id === id)) return; this.change((p) => ({ ...p, looks, look: id, phase: go(p.phase, 'plan') })); this.set({ trying: id }); void this.redraw(true); await this.turn({ label: 'Planning', cost: 0, gen: (a) => brain.plan(a) }) }
   toggleStep(id: string) { if (this.p.phase === 'plan' && !this.state.busy) this.change((p) => ({ ...p, plan: p.plan && { ...p.plan, steps: p.plan.steps.map((s) => (s.id === id && s.optional ? { ...s, on: !s.on } : s)) } })) }
-  back() { const b: Partial<Record<Phase, Phase>> = { promise: 'talk', look: 'promise', plan: 'look' }; const to = b[this.p.phase]; if (!to || this.state.busy) return; this.to(to); this.set({ trying: null }); if (to === 'talk') this.post({ who: 'ai', text: 'Okay, back to the idea. Which one is it?', options: [...(this.p.report?.better ? [{ id: 'take:better', label: `Take the stronger one: ${this.p.report.better.name}` }] : []), { id: 'take:mine', label: 'Keep my version' }] }) }
-  replan() { if (this.state.busy || this.p.phase !== 'studio') return; this.keepVersion('Before planning again', true); this.to('plan'); this.post({ who: 'ai', text: 'Here is the plan again. Building it starts the site over. What you have now is safe in Versions.' }) }
+  back() { const b: Partial<Record<Phase, Phase>> = { promise: 'talk', look: 'talk', plan: 'look' }; const to = b[this.p.phase]; if (!to || this.state.busy) return; this.to(to); this.set({ trying: null }); if (to === 'talk') this.post({ who: 'ai', text: 'Sure. Which version should I go with?', options: [...(this.p.report?.better ? [{ id: 'take:better', label: `Go with ${this.p.report.better.name}` }] : []), { id: 'take:mine', label: 'Keep my original' }] }) }
+  replan() { if (this.state.busy || this.p.phase !== 'studio') return; this.keepVersion('Before planning again', true); this.to('plan'); this.post({ who: 'ai', text: 'Here\'s the plan again. Building it starts the site over, and your current one stays saved in Files, under Versions.' }) }
   backToStudio() { if (this.p.phase !== 'plan' || !this.p.versions.length || this.state.busy) return; this.change((p) => ({ ...p, phase: 'studio' })); void this.redraw(true) }
   setModel(model: ModelId, effort: EffortId) { this.change((p) => ({ ...p, model, effort })) }
   buildCost() { return price('build', this.p.model, this.p.effort) }
@@ -209,7 +209,7 @@ export class Session {
       }
     } finally { this.set({ busy: null }) }
     const list = [...new Set(left)].slice(0, 3)
-    this.post({ who: 'ai', text: `I looked at ${how === 'fix-all' ? 'every page, on a laptop and a phone' : how === 'fix' ? 'the first page, on a laptop and a phone' : 'the first page'}. ${!found ? 'Nothing to fix.' : `${fixed ? `Fixed ${fixed} ${fixed === 1 ? 'thing' : 'things'}. ` : ''}${list.length ? `Still bothering me:\n${list.map((l) => `- ${l}`).join('\n')}` : ''}`}`, ...(fixed ? { group } : {}) })
+    this.post({ who: 'ai', text: `I checked ${how === 'fix-all' ? 'every page, on a laptop and a phone' : how === 'fix' ? 'the first page, on a laptop and a phone' : 'the first page'}. ${!found ? 'All good.' : `${fixed ? `Fixed ${fixed} ${fixed === 1 ? 'thing' : 'things'}. ` : ''}${list.length ? `Worth a look:\n${list.map((l) => `- ${l}`).join('\n')}` : ''}`}`, ...(fixed ? { group } : {}) })
     if (fixed) void this.redraw()
   }
 
@@ -222,7 +222,7 @@ export class Session {
   }
   /** Something you did by hand. You get an opinion, never a refusal. */
   commit(ops: Op[], label: string): boolean {
-    if (this.state.readOnly) { this.notice('This project is open in another tab.'); return false } if (this.state.busy) { this.notice("One second, I'm in the middle of something."); return false }
+    if (this.state.readOnly) { this.notice('This project is open in another tab.'); return false } if (this.state.busy) { this.notice("One second, I'm still working on the last thing."); return false }
     if (this.p.phase !== 'studio') return false
     const before = this.p.site; const was = this.fresh()
     try { const r = this.apply(ops, label, { by: 'you', scope: 'build' }); const same = this.judged?.group === r.group ? this.judged : null; if (same) this.judgeSoon({ ...same, ops: r.ops }); else if (was) this.judgeSoon({ group: r.group, before, was, ops: r.ops }); return true } catch (e) { this.notice((e as Error).message); void this.redraw(); return false }
@@ -271,23 +271,26 @@ export class Session {
   attach(f: Frame) { this.preview = f; this.snap = null; void this.redraw(true) }
   detach(f: Frame) { if (this.preview === f) { this.preview = null; this.snap = null } }
   attachProbe(f: Frame) { this.probe = f }
-  /** Before there is a site, the preview shows your promise wearing the look you point at. */
+  /** Before there is a site, the preview shows the top of your homepage in the direction you point at. */
   private shown(): Site | null {
     const p = this.state.project; if (!p) return null; if (p.phase === 'studio' || p.phase === 'building') return p.site
     const look = this.looks().find((l) => l.id === (this.state.trying ?? p.look)); if (!look) return null
-    return applyOps(emptySite(p.name), [{ op: 'theme', theme: look.theme }, put('root-home', section('a', 'Look', { style: { padY: '120px' } }, box('x', 'Words', {}, h(1, 'b', p.promise.replace(/[{}]/g, '') || p.name), words('c', look.why), row('y', 'Buttons', {}, btn('d', 'A button', { action: [{ do: 'scroll', node: 'b' }] }), btn('e', 'A quieter one', { role: 'secondary', action: [{ do: 'scroll', node: 'b' }] })))))], { by: 'system', scope: 'build' }).site
+    if (this.sketched?.look === look && this.sketched.name === p.name) return this.sketched.site
+    const k = brain.sketch(p, look.id); const ops = k.ops.map((o) => (o.op === 'theme' ? { ...o, theme: look.theme } : o)); const site = applyOps(emptySite(p.name), ops, { by: 'system', scope: 'build' }).site
+    this.sketched = { look, name: p.name, site, assets: k.assets }; return site
   }
+  private sketched: { look: ReturnType<Session['looks']>[number]; name: string; site: Site; assets: Project['assets'] } | null = null
   hasPreview() { return !!this.shown() }
   private async redraw(fresh = false) {
     const site = this.shown(); const f = this.preview; if (!f || !site) return; const studio = site === this.p.site
-    const s = await f.draw({ site, assets: this.p.assets, mode: studio && this.state.mode === 'edit' && this.p.phase === 'studio' ? 'edit' : 'preview', page: studio ? this.state.page : 'home', data: studio ? this.previewRows() : {}, fresh })
+    const s = await f.draw({ site, assets: studio ? this.p.assets : { ...this.sketched?.assets, ...this.p.assets }, mode: studio && this.state.mode === 'edit' && this.p.phase === 'studio' ? 'edit' : 'preview', page: studio ? this.state.page : 'home', data: studio ? this.previewRows() : {}, fresh })
     if (s && this.preview === f && this.shown() && (!studio || this.p.site === site) && s.page === (studio ? this.state.page : 'home')) { this.snap = s; this.snapOf = site; const n = this.state.selected && site.nodes[this.state.selected]; f.select(n ? n.id : null, n ? n.name : ''); if (this.subs.size) this.set({}) }
   }
   private fresh() { return this.snap && this.snapOf === this.state.project?.site ? this.snap : null }
   issues() { const s = this.fresh(); return s ? review(this.p.site, s) : [] }
   score() { return this.fresh() }
   private measure(site: Site, page: string, w: 'laptop' | 'phone'): Promise<Snapshot | null> {
-    const run = async () => { const f = this.probe; if (!f || this.closed) return null; f.el.style.width = `${PROBE[w]}px`; return f.draw({ site, assets: {}, mode: 'preview', page, data: rowsFor(site, this.state.rows, 'test', 'owner'), fresh: true }) }
+    const run = async () => { const f = this.probe; if (!f || this.closed) return null; f.el.style.width = `${PROBE[w]}px`; return f.draw({ site, assets: this.p.assets, quiet: true, mode: 'preview', page, data: rowsFor(site, this.state.rows, 'test', 'owner'), fresh: true }) }
     const r = this.probing.then(run, run); this.probing = r.catch(() => {}); return r
   }
   private async phone(site: Site, page: string) { const m = this.phones.get(site) ?? new Map<string, Snapshot>(); this.phones.set(site, m); if (!m.has(page)) { const s = await this.measure(site, page, 'phone'); if (s) m.set(page, s) } return m.get(page) ?? null }
@@ -311,6 +314,7 @@ export class Session {
     if (e.t === 'select') this.set({ selected: e.id && has(e.id) ? e.id : null }), e.id && has(e.id) && this.preview?.select(e.id, this.p.site.nodes[e.id].name)
     else if (e.t === 'text' && has(e.id)) this.commit([{ op: 'props', id: e.id, set: { text: e.text } }], 'Change words')
     else if (e.t === 'move' && has(e.id) && has(e.parent)) { const n = this.p.site.nodes[e.id]; if (n.parent !== e.parent || this.p.site.nodes[e.parent].children.filter((c) => c !== e.id).length !== 0 && this.p.site.nodes[e.parent].children.indexOf(e.id) !== e.index) this.commit([{ op: 'move', id: e.id, parent: e.parent, index: e.index }], `Move ${n.name}`) }
+    else if (e.t === 'place' && has(e.id)) this.commit([{ op: 'style', id: e.id, on: this.state.width === 'phone' ? 'phone' : 'base', set: { x: e.x, y: e.y } }], `Move ${this.p.site.nodes[e.id].name}`)
     else if (e.t === 'measured') { if (this.snap && this.fresh()) { this.snap = e.snap; this.set({}) } }
     else if (e.t === 'key') this.act(e.cmd)
     else if (e.t === 'page' && this.p.phase === 'studio') { if (this.p.site.pages.some((x) => x.id === e.page) && e.page !== this.state.page) { this.set({ page: e.page, selected: null, verdict: null }); void this.redraw() } }
@@ -336,7 +340,7 @@ export class Session {
         all.push(...(await this.probe.test()).map((r) => ({ ...r, say: `${w === 'phone' ? 'Phone' : 'Laptop'}: ${r.say}` })))
       }
       const fails = all.filter((r) => !r.ok); this.change((p) => ({ ...p, tested: { at: Date.now(), rev, results: all }, roadmap: fails.length ? p.roadmap : tick(p.roadmap, 'test') })); await this.wallet((w) => settle(w, ticket, TEST_CREDITS))
-      this.post({ who: 'ai', credits: TEST_CREDITS, text: fails.length ? `I tried everything, twice. ${fails.length} ${fails.length === 1 ? 'thing' : 'things'} broke:\n${fails.slice(0, 5).map((f) => `- ${f.say}`).join('\n')}` : `I pressed every button and filled every form, on a laptop and a phone. ${all.length} checks, all fine. You can sleep.` }); void this.log('test', `Test: ${all.length - fails.length} of ${all.length} passed`)
+      this.post({ who: 'ai', credits: TEST_CREDITS, text: fails.length ? `I went through the whole site on a laptop and a phone. ${fails.length} ${fails.length === 1 ? 'thing needs' : 'things need'} fixing:\n${fails.slice(0, 5).map((f) => `- ${f.say}`).join('\n')}` : `I pressed every button and filled in every form, on a laptop and a phone. All ${all.length} checks passed.` }); void this.log('test', `Test: ${all.length - fails.length} of ${all.length} passed`)
     } catch (e) { await this.wallet((w) => settle(w, ticket, 0)).catch(() => {}); this.notice((e as Error).message) } finally { this.sandbox = null; this.set({ busy: null }); this.next() }
   }
   private sandbox: { site: Site; rows: Row[] } | null = null
@@ -356,7 +360,7 @@ export class Session {
   publish(): boolean {
     if (this.state.busy || this.state.readOnly || this.p.phase !== 'studio' || this.findings().some((f) => f.level === 'stop')) return false
     const first = !this.p.live; const version = this.keepVersion(`Live ${new Date().toLocaleDateString()}`, true); this.change((p) => ({ ...p, live: { at: Date.now(), version, site: p.site }, roadmap: tick(p.roadmap, 'publish') })); void this.save(); void this.log('live', first ? 'Went live' : 'Live site updated')
-    if (first) this.post({ who: 'ai', text: `It's live. Someone who isn't you can use it now.\n\nRemember why we started: "${this.p.prompt.slice(0, 200)}"\n\nNext chapter: get one real answer. The Roadmap has the way there.` }); return true
+    if (first) this.post({ who: 'ai', text: `It's live. Send the link to someone who'd really use it, and see what they do first.\n\nYour Roadmap has the next steps.` }); return true
   }
   unpublish() { if (this.state.readOnly) return; this.change((p) => ({ ...p, live: null })); void this.save(); void this.log('live', 'Taken offline') }
   liveIsBehind() { return !!this.p.live && this.p.live.site !== this.p.site && JSON.stringify(this.p.live.site) !== JSON.stringify(this.p.site) }

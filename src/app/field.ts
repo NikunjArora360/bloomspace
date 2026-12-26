@@ -2,31 +2,33 @@ import { LEFT, RIGHT } from './art'
 
 /**
  * One canvas behind the whole app, and one continuous scene:
- * two hands wait beside the prompt, the prompt melts into a spark, the fingers touch it,
- * and the ripple turns them into the mesh that becomes the builder's right side.
+ * two hands wait beside the prompt, the prompt is drawn into itself until nothing is left, the fingers touch,
+ * and the ripple from that touch turns them into the mesh that becomes the builder's right side.
  */
 const PITCH_X = 4.128, PITCH_Y = 7.77 // the spacing of the founder's picture
 const TIP_L = [72, 14], TIP_R = [0, 11]
 const GLYPHS = ['.', ':', '-', '+', '=', '*', '0', '1']
 const GAP_X = 13, GAP_Y = 17
-const LIQUID = 1500, REACH_AT = 850, REACH = 2300, ENTER = 620, SETTLE = 1100
-const PANE = [11 / 255, 11 / 255, 12 / 255]
+const LIQUID = 1150, REACH_AT = 760, REACH = 2150, ENTER = 620, SETTLE = 1100
+const PAGE = [10 / 255, 10 / 255, 11 / 255], PANE = [18 / 255, 18 / 255, 20 / 255], BOX = [198 / 255, 198 / 255, 203 / 255] // --black, --pane and --box in src/theme.css
 
 const DOTS_V = 'attribute vec2 p; attribute vec3 q; uniform vec2 res; uniform float dpr; varying vec2 v; void main() { gl_Position = vec4(p.x / res.x * 2. - 1., 1. - p.y / res.y * 2., 0., 1.); gl_PointSize = q.x * dpr; v = q.yz; }'
 const DOTS_F = `precision mediump float; uniform sampler2D atlas; varying vec2 v;
 void main() { float a = v.y < .5 ? 1. - smoothstep(.34, .5, length(gl_PointCoord - .5)) : texture2D(atlas, vec2((floor(v.y + .5) - 1. + gl_PointCoord.x) / 8., gl_PointCoord.y)).a; a *= v.x; gl_FragColor = vec4(a); }`
 const LIQUID_V = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }'
-const LIQUID_F = `precision highp float; uniform vec2 res, c, h; uniform float dpr, r, k, t, glow;
+const LIQUID_F = `precision highp float; uniform vec2 res, c, h; uniform vec3 ink; uniform float dpr, r, k, t;
 float ease(float x) { x = clamp(x, 0., 1.); return x * x * (3. - 2. * x); }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, res.y * dpr - gl_FragCoord.y) / dpr - c;
-  float end = ease((k - .84) / .16), swell = sin(3.14159 * clamp(k * 1.08, 0., 1.));
-  // The surface lets go first: one slow wave runs along the edge while it is pulled in.
-  vec2 w = p + swell * vec2(9. * sin(p.y * .019 + t * 3.6), 13. * sin(p.x * .0105 - t * 3.4) + 5. * sin(p.x * .024 + t * 4.4)) * smoothstep(0., .5, k + .12);
-  vec2 b = mix(h, vec2(mix(22., 3., end)), vec2(ease(k / .8), ease((k - .03) / .62))); float rr = min(mix(r, 125., ease(k / .3)), min(b.x, b.y));
-  vec2 q = abs(w) - b + rr; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - rr;
-  float l = length(p); float a = (1. - smoothstep(-.7, .7, d)) * (k < 1. ? 1. : min(1., glow * 1.3));
-  a = max(a, glow * (exp(-l * l / 18.) + .3 * exp(-l / 26.))); gl_FragColor = vec4(min(a, 1.));
+  // It lets go slowly, then is drawn in faster and faster. Both sides reach zero at speed, so nothing is ever left behind.
+  float tall = h.y * (1. - pow(k, 1.75)); float wide = h.x * (1. - pow(min(1., k / .9), 2.1)); wide = .5 * (wide + tall + sqrt((wide - tall) * (wide - tall) + 90. * (1. - k)));
+  float soft = sin(3.14159 * k), along = clamp(p.x / wide, -1., 1.);
+  // The surface: one slow swell travelling inwards, and ends that thin out as they are pulled.
+  float skin = soft * (7. * sin(abs(p.x) * .021 + t * 5.2) + 3.5 * sin(abs(p.x) * .043 + t * 7.4 + .8)) * (1. - ease((k - .62) / .3));
+  float lean = 1. - .5 * ease(k / .45) * (1. - ease((k - .7) / .25)) * along * along;
+  vec2 b = vec2(wide + soft * 5. * sin(p.y * .03 + t * 4.6) * (1. - ease((k - .6) / .3)), max(0., tall * lean + skin)); float rr = min(mix(r, 400., ease(k / .42)), min(b.x, b.y));
+  vec2 q = abs(p) - b + rr; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - rr;
+  float a = (1. - smoothstep(-.75, .75, d)) * smoothstep(0., 3., tall); gl_FragColor = vec4(ink * a, a);
 }`
 
 const smooth = (x: number) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x) }
@@ -64,7 +66,7 @@ class Field {
     const dots = program(DOTS_V, DOTS_F), liquid = program(LIQUID_V, LIQUID_F); if (!dots || !liquid) { canvas.style.display = 'none'; return () => {} }
     this.gl = gl; this.dots = dots; this.liquid = liquid; this.bufDots = gl.createBuffer()!; this.bufQuad = gl.createBuffer()!
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufQuad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    for (const n of ['res', 'dpr', 'atlas']) this.u[`d.${n}`] = gl.getUniformLocation(dots, n); for (const n of ['res', 'dpr', 'c', 'h', 'r', 'k', 't', 'glow']) this.u[`l.${n}`] = gl.getUniformLocation(liquid, n)
+    for (const n of ['res', 'dpr', 'atlas']) this.u[`d.${n}`] = gl.getUniformLocation(dots, n); for (const n of ['res', 'dpr', 'c', 'h', 'r', 'k', 't', 'ink']) this.u[`l.${n}`] = gl.getUniformLocation(liquid, n)
     const a = document.createElement('canvas'); a.width = 512; a.height = 64; const x = a.getContext('2d')!; x.font = '600 58px ui-monospace, Consolas, Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; GLYPHS.forEach((g, i) => x.fillText(g, i * 64 + 32, 34))
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, a); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
@@ -84,7 +86,7 @@ class Field {
 
   /** The hands wait beside this. */
   home(box: HTMLElement) { this.box = box; this.pane = null; this.stopAt = 0; this.wave = null; this.launchAt = 0; this.meshOn = 0; this.seen.fill(0); this.bornAt = performance.now(); if (this.canvas) this.canvas.style.clipPath = ''; this.go(); return () => { if (this.box === box) this.box = null } }
-  /** The prompt melts, the fingers touch. Resolves at the moment to open the builder. */
+  /** The prompt closes, the fingers touch. Resolves at the moment to open the builder. */
   launch(rect: DOMRect, radius: number): Promise<void> {
     if (!this.gl || this.still) return Promise.resolve()
     this.from = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, w: rect.width / 2, h: rect.height / 2, r: radius }; this.launchAt = performance.now(); this.go()
@@ -172,15 +174,14 @@ class Field {
       const p = this.pane.getBoundingClientRect(); ink = this.paneAt ? inOut(clamp((now - this.paneAt) / SETTLE, 0, 1)) : 1; if (ink === 1) this.paneAt = 0
       this.canvas!.style.clipPath = `inset(${(p.top * ink).toFixed(1)}px ${((w - p.right) * ink).toFixed(1)}px ${((h - p.bottom) * ink).toFixed(1)}px ${(p.left * ink).toFixed(1)}px round ${(16 * ink).toFixed(1)}px)`
     }
-    gl.viewport(0, 0, this.canvas!.width, this.canvas!.height); gl.clearColor(PANE[0] * ink, PANE[1] * ink, PANE[2] * ink, 1); gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.viewport(0, 0, this.canvas!.width, this.canvas!.height); gl.clearColor(PAGE[0] + (PANE[0] - PAGE[0]) * ink, PAGE[1] + (PANE[1] - PAGE[1]) * ink, PAGE[2] + (PANE[2] - PAGE[2]) * ink, 1); gl.clear(gl.COLOR_BUFFER_BIT)
     if (n) {
       gl.useProgram(this.dots); gl.bindBuffer(gl.ARRAY_BUFFER, this.bufDots); gl.bufferData(gl.ARRAY_BUFFER, out.subarray(0, n), gl.DYNAMIC_DRAW); const a = gl.getAttribLocation(this.dots, 'p'), b = gl.getAttribLocation(this.dots, 'q')
       gl.enableVertexAttribArray(a); gl.enableVertexAttribArray(b); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(b, 3, gl.FLOAT, false, 20, 8); gl.uniform2f(this.u['d.res'], w, h); gl.uniform1f(this.u['d.dpr'], this.dpr); gl.uniform1i(this.u['d.atlas'], 0); gl.drawArrays(gl.POINTS, 0, n / 5); gl.disableVertexAttribArray(b)
     }
-    const glow = liquid < 0 ? 0 : this.wave ? Math.exp(-wt * 7) * 1.6 : smooth((liquid - 0.8) / 0.2) * (0.85 + 0.15 * Math.sin(this.time * 7))
-    if (liquid >= 0 && (!this.wave || glow > 0.01)) {
+    if (liquid >= 0 && liquid < 1) {
       gl.useProgram(this.liquid); gl.bindBuffer(gl.ARRAY_BUFFER, this.bufQuad); const a = gl.getAttribLocation(this.liquid, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); const f = this.from
-      gl.uniform2f(this.u['l.res'], w, h); gl.uniform1f(this.u['l.dpr'], this.dpr); gl.uniform2f(this.u['l.c'], f.x, f.y); gl.uniform2f(this.u['l.h'], f.w, f.h); gl.uniform1f(this.u['l.r'], f.r); gl.uniform1f(this.u['l.k'], liquid); gl.uniform1f(this.u['l.t'], (now - this.launchAt) / 1000); gl.uniform1f(this.u['l.glow'], glow); gl.drawArrays(gl.TRIANGLES, 0, 3)
+      gl.uniform2f(this.u['l.res'], w, h); gl.uniform1f(this.u['l.dpr'], this.dpr); gl.uniform2f(this.u['l.c'], f.x, f.y); gl.uniform2f(this.u['l.h'], f.w, f.h); gl.uniform1f(this.u['l.r'], f.r); gl.uniform1f(this.u['l.k'], liquid); gl.uniform1f(this.u['l.t'], (now - this.launchAt) / 1000); gl.uniform3f(this.u['l.ink'], BOX[0], BOX[1], BOX[2]); gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
   }
 }

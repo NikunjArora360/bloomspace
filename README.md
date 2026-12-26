@@ -15,6 +15,8 @@ npm install
 npm run dev
 ```
 
+On Windows, double-click `Open Bloomspace.bat` instead. It does both steps for you.
+
 Then open http://localhost:5173. Saved projects and the example prompts are at http://localhost:5173/#/projects. `npm run check` runs the type check and the tests.
 
 What to type, and what is real: [Demo guide](docs/09-demo.md).

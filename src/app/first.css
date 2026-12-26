@@ -3,32 +3,32 @@
 
 /* The box keeps the size of the founder's reference: about half the page wide, three times as wide as tall. --u is 1% of its width. */
 .ask{--w:clamp(620px,51.8vw,880px);--u:calc(var(--w)/100);--rad:calc(var(--u)*5);position:relative;width:var(--w)}
-.sheet{position:relative;display:flex;flex-direction:column;min-height:calc(var(--u)*33.6);padding:calc(var(--u)*4.4) calc(var(--u)*2.7) calc(var(--u)*2.7) calc(var(--u)*5);border-radius:var(--rad);background:var(--white);color:#0b0b0c}
+.sheet{position:relative;display:flex;flex-direction:column;min-height:calc(var(--u)*33.6);padding:calc(var(--u)*4.4) calc(var(--u)*2.7) calc(var(--u)*2.7) calc(var(--u)*5);border-radius:var(--rad);background:var(--box);color:var(--box-ink)}
 .words{position:relative;flex:1;display:flex}
-.words textarea{position:relative;flex:1;width:100%;min-height:calc(var(--u)*17);max-height:42vh;padding:0 8px 0 0;border:0;border-radius:0;background:none;resize:none;outline:0;color:#0b0b0c;caret-color:#0b0b0c;font:450 calc(var(--u)*2.45)/1.5 var(--face);letter-spacing:-.008em;color-scheme:light}
+.words textarea{position:relative;flex:1;width:100%;min-height:calc(var(--u)*17);max-height:42vh;padding:0 8px 0 0;border:0;border-radius:0;background:none;resize:none;outline:0;color:var(--box-ink);caret-color:var(--box-ink);font:450 calc(var(--u)*2.45)/1.5 var(--face);letter-spacing:-.008em;color-scheme:light}
 .words textarea:hover,.words textarea:focus{background:none}
 .words textarea.empty{caret-color:transparent}
-.typed{position:absolute;inset:0 8px auto 0;pointer-events:none;color:#76767b;font:450 calc(var(--u)*2.45)/1.5 var(--face);letter-spacing:-.008em}
-.typed::after{content:'';display:inline-block;width:2px;height:1.1em;margin-left:2px;vertical-align:-.18em;background:#0b0b0c;animation:blink 1.05s steps(2,jump-none) infinite}
+.typed{position:absolute;inset:0 8px auto 0;pointer-events:none;color:#5a5a61;font:450 calc(var(--u)*2.45)/1.5 var(--face);letter-spacing:-.008em}
+.typed::after{content:'';display:inline-block;width:2px;height:1.1em;margin-left:2px;vertical-align:-.18em;background:var(--box-ink);animation:blink 1.05s steps(2,jump-none) infinite}
 @keyframes blink{50%{opacity:0}}
 .foot{display:flex;justify-content:flex-end}
-.go{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1);height:calc(var(--u)*7);padding:0 calc(var(--u)*3) 0 calc(var(--u)*3.6);border-radius:calc(var(--u)*3.5);background:#1b1b1e;color:#fff;font:600 calc(var(--u)*2.1)/1 var(--face)}
-.go:hover:not(:disabled){background:#2a2a2e}.go:active:not(:disabled){background:#000;scale:.97}
+.go{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1);height:calc(var(--u)*7);padding:0 calc(var(--u)*3) 0 calc(var(--u)*3.6);border-radius:calc(var(--u)*3.5);background:#141416;color:#ececee;font:600 calc(var(--u)*2.1)/1 var(--face)}
+.go:hover:not(:disabled){background:#26262a}.go:active:not(:disabled){background:#000;scale:.97}
 
-/* Two folder tabs. One white shape slides between them, and its feet curve into the box. */
+/* Two folder tabs. One grey shape slides between them, and its feet curve into the box. */
 .tabs{position:absolute;z-index:1;left:calc(var(--rad) + 12px);bottom:calc(100% - 1px);display:flex;gap:6px;height:44px}
-.tabs button{position:relative;z-index:1;margin-bottom:1px;display:flex;align-items:center;justify-content:center;gap:9px;width:148px;padding:0;border-radius:14px 14px 0 0;background:#111113;color:#87878d;font:600 14px/1 var(--face);transition:color 420ms ease,background 420ms ease}
-.tabs button:hover:not(:disabled){background:#1a1a1d;color:#c9c9ce}
+.tabs button{position:relative;z-index:1;margin-bottom:1px;display:flex;align-items:center;justify-content:center;gap:9px;width:148px;padding:0;border-radius:14px 14px 0 0;background:#17171a;color:#8b8b92;font:600 14px/1 var(--face);transition:color 420ms ease,background 420ms ease}
+.tabs button:hover:not(:disabled){background:#212125;color:#c9c9ce}
 .tabs button:active:not(:disabled){scale:1}
-.tabs button[aria-checked=true],.tabs button[aria-checked=true]:hover:not(:disabled){background:none;color:#0b0b0c}
-.tabs i{position:absolute;z-index:2;left:0;bottom:0;width:148px;height:100%;border-radius:14px 14px 0 0;background:var(--white);translate:calc(var(--at)*154px) 0;transition:translate 560ms cubic-bezier(.45,.05,.15,1)}
+.tabs button[aria-checked=true],.tabs button[aria-checked=true]:hover:not(:disabled){background:none;color:var(--box-ink)}
+.tabs i{position:absolute;z-index:2;left:0;bottom:0;width:148px;height:100%;border-radius:14px 14px 0 0;background:var(--box);translate:calc(var(--at)*154px) 0;transition:translate 560ms cubic-bezier(.45,.05,.15,1)}
 .tabs button[aria-checked=true]{z-index:3}
 .tabs i::before,.tabs i::after{content:'';position:absolute;bottom:0;width:14px;height:14px}
-.tabs i::before{right:100%;background:radial-gradient(circle at 0 0,#0000 13.5px,var(--white) 14px)}
-.tabs i::after{left:100%;background:radial-gradient(circle at 100% 0,#0000 13.5px,var(--white) 14px)}
+.tabs i::before{right:100%;background:radial-gradient(circle at 0 0,#0000 13.5px,var(--box) 14px)}
+.tabs i::after{left:100%;background:radial-gradient(circle at 100% 0,#0000 13.5px,var(--box) 14px)}
 .ask [role=alert]{position:absolute;left:0;right:0;top:calc(100% + 18px);text-align:center;color:var(--ink)}
 
-/* On its way out: the words go first, then the canvas takes over from an identical white shape. */
+/* On its way out: the words go first, then the canvas takes over from an identical grey shape. */
 .ask .tabs,.ask .words,.ask .foot{transition:opacity 170ms ease,translate 220ms cubic-bezier(.5,0,.9,.4)}
 .leaving .words,.leaving .foot{opacity:0}.leaving .tabs{translate:0 46px}.leaving .sheet{z-index:3}.leaving>.drawer-open{opacity:0;transition:opacity 200ms}
 .melted .ask{visibility:hidden}

@@ -11,7 +11,7 @@ import type { Site } from '../src/core/schema'
 import type { Asked } from '../src/brain/types'
 import { exportSite } from '../src/core/render'
 
-const make = (r: (typeof DEMOS)[number], better: boolean, on: Set<string>, prompt = r.prompt): Site => r.build({ better, on, theme: r.looks[0].theme, prompt, promise: 'People get what they came for.' }).flatMap((s) => s.ops).reduce((s, op) => applyOps(s, [op], { by: 'ai', scope: 'build' }).site, emptySite('X'))
+const make = (r: (typeof DEMOS)[number], better: boolean, on: Set<string>, prompt = r.prompt): Site => r.build({ better, on, theme: r.looks[0].theme, look: r.looks[0].id, prompt, promise: 'People get what they came for.' }).flatMap((s) => s.ops).reduce((s, op) => applyOps(s, [op], { by: 'ai', scope: 'build' }).site, emptySite('X'))
 for (const r of [...DEMOS, custom]) describe(r.title, () => {
   const prompt = r.prompt || 'An app called Potluck for neighbours who hate wasting food because it is expensive'
   it('is found by its own prompt', () => expect(recipeFor(prompt).id).toBe(r.id))
@@ -54,7 +54,7 @@ describe('plain English edits', () => {
   it('survives strange input', () => { for (const x of ['{{', 'make "{{x" bigger', '<script>', 'add a page called constructor', 'change the headline to "{{ bad( }}"', '💥'.repeat(500)]) { const r = say(x); if (r.do === 'ops') try { after(r) } catch (e) { expect((e as Error).name).toBe('Error') } } })
 })
 it('says "your" back, never "my"', () => {
-  const r = read('A website for my dog grooming business in Leeds where people can book a wash'); expect(r.title).toBe('Dog grooming business'); expect(r.promise.mine).toBe('One look, and you know why it has to be us.')
+  const r = read('A website for my dog grooming business in Leeds where people can book a wash'); expect(r.title).toBe('Dog grooming business'); expect(r.promise.mine).toBe('Dog grooming business, done properly.')
   expect(JSON.stringify([r.verdict, r.axes, r.challenges])).not.toMatch(/\b(my|our) dog/); expect(JSON.stringify(r)).toContain('your dog grooming business')
 })
 it('knows a person from a business and from a thing', () => {

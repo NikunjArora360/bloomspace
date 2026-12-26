@@ -4,7 +4,7 @@
 const BOOT = window.__BLOOM__ || {}
 const STATIC = BOOT.static || null
 const site = document.getElementById('site')
-const S = { mode: 'preview', page: '', logic: {}, pages: [], vars: {}, open: {}, data: {}, rev: 0, selected: '', compiled: new Map(), editing: null, late: null, sent: 0 }
+const S = { mode: 'preview', page: '', logic: {}, pages: [], vars: {}, open: {}, data: {}, rev: 0, selected: '', compiled: new Map(), editing: null, late: null, sent: 0, pics: {}, art: new Map(), quiet: false, once: false }
 const waiting = new Map()
 // Browsers slow timers right down in hidden frames, and the tester lives in one. Messages aren't slowed.
 const turn = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r() }; c.port2.postMessage(0) })
@@ -28,17 +28,63 @@ const say = (src, item) => { try { return runTemplate(compile('t', src), scope(i
 
 // ---------- drawing ----------
 function draw(m) {
-  const y = scrollY
+  const y = m.fresh || (S.shown && S.shown !== S.page) ? 0 : scrollY; S.shown = S.page
   S.logic = m.logic; S.pages = m.pages; S.rev = m.rev || 0; S.data = m.data || S.data
   S.vars = { ...m.vars, ...(m.keep ? S.vars : {}) }
   S.compiled.clear()
   if (m.css !== undefined) { const c = document.getElementById('css'); if (c && c.textContent !== m.css) c.textContent = m.css }
+  if (m.fonts !== undefined) { const c = document.getElementById('fonts'); if (c) c.textContent = m.fonts }
+  for (const k in m.pics || {}) S.pics[k] = picture(m.pics[k])
+  const first = !S.once || m.fresh; S.once = true
+  for (const a of S.art.values()) a.root.remove()
   site.innerHTML = m.html
+  for (const i of site.querySelectorAll('img[data-src]')) if (S.pics[i.dataset.src]) i.src = S.pics[i.dataset.src]
   for (const el of site.querySelectorAll('[data-n]')) if (L(el).repeat) el._tpl = el.innerHTML
   if (!S.pages.some((p) => p.id === S.page)) S.page = S.pages[0].id
-  update(); showPage(S.page, true); scrollTo({ top: y, behavior: 'instant' })
+  document.documentElement.classList.toggle('calm', calm())
+  update(); marquees(); showPage(S.page, true); mountArt(); scrollTo({ top: y, behavior: 'instant' }); entrances(!first)
   paint()
 }
+
+// ---------- artwork ----------
+// Each picture becomes one address in memory, so redrawing never flickers.
+function picture(data) { const [head, body] = data.split(','); const raw = atob(body); const b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i); return URL.createObjectURL(new Blob([b], { type: head.slice(5, head.indexOf(';')) })) }
+const calm = () => S.mode === 'edit' || S.quiet || matchMedia('(prefers-reduced-motion: reduce)').matches
+/** A piece that hasn't changed is carried over to the new page, still running. */
+function mountArt() {
+  const now = new Set()
+  for (const el of site.querySelectorAll('[data-art]')) {
+    const id = el.dataset.n, sig = el.dataset.art + el.dataset.tune + calm() + document.getElementById('css').textContent.length; if (now.has(id)) continue; now.add(id)
+    const old = S.art.get(id); if (old && old.sig === sig) { el.append(old.root); continue }
+    if (old) { old.it.stop(); old.root.remove() }
+    const make = ART[el.dataset.art]; if (!make) continue; const root = document.createElement('div'); root.style.cssText = getComputedStyle(el).height === '0px' || el.dataset.fill !== undefined || el.dataset.art !== 'seats' ? 'position:absolute;inset:0' : 'position:relative'; if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; el.append(root)
+    const env = { calm: calm(), edit: () => S.mode === 'edit', pic: (k) => S.pics[k] || '', ink: (k) => (/^#/.test(k) ? k : getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim()), value: () => S.vars[L(el).bind], bind: (v) => { const l = S.logic[id] || {}; if (l.bind) { S.vars[l.bind] = v; update() } } }
+    try { S.art.set(id, { sig, root, it: make(root, JSON.parse(el.dataset.tune || '{}'), env), last: '' }) } catch (e) { fail(e.message) }
+  }
+  for (const [id, a] of S.art) if (!now.has(id)) { a.it.stop(); S.art.delete(id) }
+  tellArt()
+}
+function tellArt() { for (const [id, a] of S.art) { const l = S.logic[id] || {}; const v = {}; for (const k in l.watch || {}) v[k] = ask(l.watch[k], null); if (l.bind) v[l.bind] = S.vars[l.bind]; const j = JSON.stringify(v); if (j !== a.last && j !== '{}') { a.last = j; a.it.set(v) } } }
+
+// ---------- motion ----------
+let eye = null
+function entrances(seen) {
+  if (eye) eye.disconnect(); if (calm()) return
+  eye = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); eye.unobserve(e.target) } }, { threshold: 0.12, rootMargin: '0px 0px -5% 0px' })
+  for (const el of site.querySelectorAll('[data-motion=rise],[data-motion=words]')) {
+    if (el.dataset.motion === 'words' && !el.querySelector('.wd') && L(el).tpl === undefined) { const w = el.textContent.split(/\s+/).filter(Boolean); el.setAttribute('aria-label', el.textContent); el.textContent = ''; w.forEach((t, i) => { const o = document.createElement('span'), n = document.createElement('span'); o.className = 'wd'; o.style.setProperty('--i', i); n.textContent = t; o.append(n); el.append(o, i < w.length - 1 ? ' ' : '') }) }
+    if (seen) el.classList.add('in'); else eye.observe(el)
+  }
+}
+function marquees() { if (S.mode === 'edit') return; for (const el of site.querySelectorAll('[data-motion=marquee]')) { if (el.querySelector('.mq')) continue; const inner = el.innerHTML; el.innerHTML = ''; for (let i = 0; i < 4; i++) { const m = document.createElement('span'); m.className = 'mq'; m.innerHTML = inner; if (i) { m.setAttribute('aria-hidden', 'true'); for (const f of m.querySelectorAll('a,button')) f.tabIndex = -1 } el.append(m) } } }
+// Drift follows the cursor a little. Loose things can be picked up and thrown.
+let pull = null; const gaze = { x: 0, y: 0, tx: 0, ty: 0, id: 0 }
+function look() { gaze.id = 0; gaze.x += (gaze.tx - gaze.x) * 0.07; gaze.y += (gaze.ty - gaze.y) * 0.07; site.querySelectorAll('[data-motion=drift]').forEach((el, i) => { const k = 14 + (i % 4) * 11; el.style.translate = `${(-gaze.x * k).toFixed(1)}px ${(-gaze.y * k).toFixed(1)}px` }); if (Math.abs(gaze.tx - gaze.x) + Math.abs(gaze.ty - gaze.y) > 0.004) gaze.id = requestAnimationFrame(look) }
+addEventListener('pointermove', (e) => { if (calm()) return; gaze.tx = e.clientX / innerWidth - 0.5; gaze.ty = e.clientY / innerHeight - 0.5; if (!gaze.id && site.querySelector('[data-motion=drift]')) gaze.id = requestAnimationFrame(look)
+  if (pull) { const dx = e.clientX - pull.x, dy = e.clientY - pull.y; if (Math.hypot(dx, dy) > 4) pull.far = true; pull.vx = e.clientX - pull.lx; pull.vy = e.clientY - pull.ly; pull.lx = e.clientX; pull.ly = e.clientY; pull.el._at = [pull.ox + dx, pull.oy + dy]; pull.el.style.translate = `${pull.ox + dx}px ${pull.oy + dy}px` } }, { passive: true })
+site.addEventListener('pointerdown', (e) => { const el = e.target.closest('[data-motion=loose]'); if (!el || calm() || e.button) return; const [ox, oy] = el._at || [0, 0]; pull = { el, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, ox, oy, vx: 0, vy: 0, far: false }; S.top = (S.top || 10) + 1; el.style.zIndex = Math.min(19, S.top) })
+addEventListener('pointerup', () => { if (!pull) return; const q = pull; pull = null; if (!q.far) return; S.dropped = performance.now(); let [x, y] = q.el._at; let vx = q.vx, vy = q.vy; const slide = () => { if (pull && pull.el === q.el) return; vx *= 0.92; vy *= 0.92; x += vx; y += vy; q.el._at = [x, y]; q.el.style.translate = `${x}px ${y}px`; if (Math.abs(vx) + Math.abs(vy) > 0.3) requestAnimationFrame(slide) }; slide() })
+site.addEventListener('dragstart', (e) => e.preventDefault())
 
 function fill(el, item) {
   const l = L(el); const editing = S.mode === 'edit'
@@ -49,6 +95,8 @@ function fill(el, item) {
   el.hidden = !show
   if (!show) return
   if (l.tpl !== undefined && el !== S.editing) { const t = say(l.tpl, item); if (el.textContent !== t) el.textContent = t }
+  // A button that chooses something shows when it is the one chosen.
+  if (l.action && l.action.length === 1 && l.action[0].do === 'set') el.setAttribute('aria-pressed', ask(l.action[0].value, item) === S.vars[l.action[0].name])
   if (l.bind) { const c = el.querySelector('input,select,textarea'); if (c && document.activeElement !== c && S.vars[l.bind] !== undefined) c.value = S.vars[l.bind] }
   if (l.repeat && el._tpl !== undefined) {
     let rows = S.data[l.repeat.from] || []
@@ -62,7 +110,7 @@ function fill(el, item) {
   }
   for (const c of el.children) if (c.dataset.n) fill(c, item)
 }
-function update() { for (const r of site.querySelectorAll('[data-t="page"]')) fill(r, null) }
+function update() { for (const r of site.querySelectorAll('[data-t="page"]')) fill(r, null); if (S.art.size) tellArt() }
 
 function showPage(id, quiet) {
   if (!S.pages.some((p) => p.id === id)) return false
@@ -70,7 +118,7 @@ function showPage(id, quiet) {
   for (const m of site.querySelectorAll('[data-page]')) m.hidden = m.dataset.page !== id
   for (const a of site.querySelectorAll('a[href="#/' + id + '"]')) a.setAttribute('aria-current', 'page')
   for (const a of site.querySelectorAll('a[aria-current]')) if (a.getAttribute('href') !== '#/' + id) a.removeAttribute('aria-current')
-  if (!quiet) { scrollTo({ top: 0, behavior: 'instant' }); post('page', { page: id }); if (STATIC) { const at = S.pages.findIndex((p) => p.id === id); document.title = at && STATIC.name ? S.pages[at].title + ', ' + STATIC.name : STATIC.name || S.pages[at].title } }
+  if (!quiet) { for (const el of site.querySelectorAll('[data-page="' + id + '"] .in')) el.classList.remove('in'); entrances(false); scrollTo({ top: 0, behavior: 'instant' }); post('page', { page: id }); if (STATIC) { const at = S.pages.findIndex((p) => p.id === id); document.title = at && STATIC.name ? S.pages[at].title + ', ' + STATIC.name : STATIC.name || S.pages[at].title } }
   return true
 }
 
@@ -108,7 +156,7 @@ function send(form, action) {
   store(action.collection, values).then((r) => {
     form._busy = false
     if (!r.ok) { note(form, 'err', r.say || 'That did not save. Try again.'); return }
-    form.reset(); if (r.data) S.data = r.data
+    form.reset(); if (r.data) S.data = r.data; S.vars.sent = action.collection
     update(); note(form, 'ok', action.message)
   })
 }
@@ -142,6 +190,7 @@ site.addEventListener('input', (e) => { const f = e.target.closest('[data-t="inp
 site.addEventListener('click', (e) => {
   const el = e.target.closest('[data-n]'); if (!el) return
   if (S.mode === 'edit') { e.preventDefault(); return }
+  if (S.dropped && performance.now() - S.dropped < 60) { e.preventDefault(); return }
   const hit = e.target.closest('button[data-n],a[data-n]') || (() => { let x = el; while (x && !(L(x).action && x.dataset.t !== 'form')) x = x.parentElement && x.parentElement.closest('[data-n]'); return x })()
   if (!hit) return
   const l = L(hit); const href = hit.getAttribute('href') || ''
@@ -170,7 +219,8 @@ const pickable = (t) => { const el = t && t.closest && t.closest('[data-n]'); re
 document.addEventListener('pointermove', (e) => {
   if (S.mode !== 'edit' || S.editing) return
   if (drag && !drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { drag.on = true; document.body.style.userSelect = 'none'; document.body.style.cursor = 'grabbing'; drag.el.style.opacity = '.4' }
-  if (drag && drag.on) { drag.drop = findDrop(e.clientX, e.clientY, drag.el); if (e.clientY < 40) scrollBy(0, -14); else if (e.clientY > innerHeight - 40) scrollBy(0, 14) } else hover = pickable(e.target)
+  if (drag && drag.on && drag.el.dataset.free !== undefined) { drag.el.style.opacity = ''; drag.el.style.translate = `${e.clientX - drag.x}px ${e.clientY - drag.y}px` }
+  else if (drag && drag.on) { drag.drop = findDrop(e.clientX, e.clientY, drag.el); if (e.clientY < 40) scrollBy(0, -14); else if (e.clientY > innerHeight - 40) scrollBy(0, 14) } else hover = pickable(e.target)
   paint()
 })
 document.addEventListener('pointerdown', (e) => {
@@ -183,7 +233,8 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('pointerup', () => {
   if (!drag) return
   const d = drag; drag = null; dropBox.style.display = 'none'; document.body.style.userSelect = ''; document.body.style.cursor = ''; d.el.style.opacity = ''
-  if (d.on) { if (d.drop) post('move', { id: d.el.dataset.n, parent: d.drop.parent, index: d.drop.index }) }
+  if (d.on && d.el.dataset.free !== undefined) { const r = d.el.getBoundingClientRect(), o = (d.el.offsetParent || site).getBoundingClientRect(); d.el.style.translate = ''; const pc = (v, of) => Math.max(-140, Math.min(140, (v / of) * 100)).toFixed(1) + '%'; const cs = getComputedStyle(d.el), spin = cs.rotate !== 'none'; const cx = r.left + r.width / 2 - d.el.offsetWidth / 2, cy = r.top + r.height / 2 - d.el.offsetHeight / 2; post('place', { id: d.el.dataset.n, x: pc((spin ? cx : r.left) - o.left, o.width), y: pc((spin ? cy : r.top) - o.top, o.height) }) }
+  else if (d.on) { if (d.drop) post('move', { id: d.el.dataset.n, parent: d.drop.parent, index: d.drop.index }) }
   else { S.selected = d.tap.dataset.n; post('select', { id: S.selected }) }
   paint()
 })
@@ -229,20 +280,26 @@ document.addEventListener('keydown', (e) => {
 })
 
 // ---------- measuring, for the design critic ----------
-const channels = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); return m ? m[1].split(/[ ,/]+/).filter(Boolean).map(Number) : [0, 0, 0, 1] }
+const channels = (c) => { const f = /color\(srgb ([^)]+)\)/.exec(c); if (f) { const v = f[1].split(/[ /]+/).filter(Boolean).map(Number); return [v[0] * 255, v[1] * 255, v[2] * 255, v[3] ?? 1] } const m = /rgba?\(([^)]+)\)/.exec(c); return m ? m[1].split(/[ ,/]+/).filter(Boolean).map(Number) : [0, 0, 0, 1] }
 function behind(el) {
-  for (let x = el; x && x.nodeType === 1; x = x.parentElement) { if (x.tagName === 'IMG') return null; const c = channels(getComputedStyle(x).backgroundColor); if ((c[3] ?? 1) > 0.5) return c.slice(0, 3) }
+  for (let x = el; x && x.nodeType === 1; x = x.parentElement) {
+    if (x.tagName === 'IMG') return null; const cs = getComputedStyle(x); const c = channels(cs.backgroundColor); if ((c[3] ?? 1) > 0.5) return c.slice(0, 3)
+    const g = cs.backgroundImage.match(/rgba?\([^)]+\)/g); if (g && cs.backgroundImage.startsWith('linear')) { const q = g.map(channels); return [0, 1, 2].map((i) => q.reduce((a, b) => a + b[i], 0) / q.length) }
+    // Artwork says what colour it mostly is. A photo behind words can't be judged, so it isn't.
+    const back = x !== el && x.dataset.n && [...x.children].find((k) => k.dataset.fill !== undefined && !k.contains(el)); if (back) { let t = ''; try { t = JSON.parse(back.dataset.tune || '{}').tone || '' } catch { /* no tone */ } if (!t) { if (back.dataset.art === 'grain') continue; return null } const v = /^#/.test(t) ? t : getComputedStyle(document.documentElement).getPropertyValue('--' + t).trim(); return [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) }
+  }
   return [255, 255, 255]
 }
 function measure() {
-  const nodes = []; const done = new Set()
+  const nodes = []; const done = new Set(); document.documentElement.classList.add('still')
   for (const el of site.querySelectorAll('[data-n]')) {
-    const id = el.dataset.n; if (done.has(id) || el.dataset.t === 'page' || el.dataset.hidden !== undefined || !el.offsetParent) continue
+    const id = el.dataset.n; if (done.has(id) || el.dataset.t === 'page' || el.dataset.hidden !== undefined || !el.getClientRects().length || getComputedStyle(el).position === 'fixed') continue
     done.add(id); const r = el.getBoundingClientRect(); const c = getComputedStyle(el); const worded = ['heading', 'text', 'button', 'link'].includes(el.dataset.t); const fs = parseFloat(c.fontSize); const lh = parseFloat(c.lineHeight) || fs * 1.3
     const inner = r.height - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)
     let op = 1; for (let x = el; x && x !== site; x = x.parentElement) op *= Number(getComputedStyle(x).opacity)
-    nodes.push({ id, x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, fs, lh, fw: Number(c.fontWeight) || 400, ls: parseFloat(c.letterSpacing) || 0, align: c.textAlign, font: c.fontFamily.split(',')[0], color: channels(c.color), bg: behind(el), chars: worded ? el.textContent.trim().length : 0, lines: worded ? Math.max(1, Math.round(inner / lh)) : 0, tap: el.dataset.t === 'button' || (el.dataset.t === 'link' && el.classList.contains('btn')), cut: worded && c.overflow !== 'visible' && el.scrollWidth > el.clientWidth + 2, opacity: op })
+    nodes.push({ id, x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, fs, lh, fw: Number(c.fontWeight) || 400, ls: parseFloat(c.letterSpacing) || 0, align: c.textAlign, font: c.fontFamily.split(',')[0], color: channels(c.color), bg: behind(el), chars: worded ? el.textContent.trim().length : 0, lines: worded ? Math.max(1, Math.round(inner / lh)) : 0, tap: el.dataset.t === 'button' || (el.dataset.t === 'link' && el.classList.contains('btn')), free: el.dataset.free !== undefined || el.dataset.fill !== undefined || el.dataset.t === 'art', cut: worded && c.overflow !== 'visible' && el.dataset.motion !== 'marquee' && el.scrollWidth > el.clientWidth + 2, opacity: op })
   }
+  document.documentElement.classList.remove('still')
   return { rev: S.rev, page: S.page, width: document.documentElement.clientWidth, height: site.scrollHeight, docWidth: document.documentElement.scrollWidth, nodes }
 }
 
@@ -284,7 +341,7 @@ async function selfTest() {
 function receive(m) {
   if (S.editing && m.t === 'draw') { S.late = m; return }
   if (m.t === 'draw') {
-    S.mode = m.mode; S.names = m.names || {}; if (m.fresh) { S.open = {}; S.vars = {} }
+    S.mode = m.mode; S.quiet = !!m.quiet; S.names = m.names || {}; if (m.fresh) { S.open = {}; S.vars = {} }
     if (m.page) S.page = m.page
     draw({ ...m, keep: !m.fresh })
     pause(5).then(() => post('drawn', { snap: measure() }))
@@ -295,8 +352,8 @@ function receive(m) {
   if (m.t === 'test') selfTest().then((results) => post('tested', { results }), (e) => post('tested', { results: [{ ok: false, say: 'The test itself broke: ' + e.message, id: null }] }))
 }
 if (STATIC) {
-  S.data = localData(); S.mode = 'live'; S.page = location.hash.slice(2) || ''
-  draw({ ...STATIC, data: S.data }); if (S.page) showPage(S.page)
+  S.data = localData(); S.mode = 'live'; for (const k in STATIC.pics || {}) S.pics[k] = picture(STATIC.pics[k]); S.page = location.hash.slice(2) || ''
+  draw({ ...STATIC, pics: {}, data: S.data }); if (S.page) showPage(S.page)
 } else {
   addEventListener('message', (e) => { if (e.source === parent && e.data && e.data.bloom === BOOT.token) receive(e.data) })
   post('ready', {})

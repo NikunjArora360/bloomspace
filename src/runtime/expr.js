@@ -8,6 +8,7 @@ const FUNCS = {
   min: (a, b) => Math.min(a, b), max: (a, b) => Math.max(a, b), abs: (x) => Math.abs(x),
   len: (x) => String(x == null ? '' : x).length, lower: (x) => String(x == null ? '' : x).toLowerCase(),
   if: (c, a, b) => (c ? a : b),
+  concat: (...x) => x.map((v) => String(v == null ? '' : v)).join(''),
   time: (s) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(s)); return m ? +m[1] * 60 + +m[2] : 0 },
   clock: (n) => { const t = ((Math.round(n) % 1440) + 1440) % 1440; const h = Math.floor(t / 60); const m = t % 60; return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm') },
   hours: (n) => { const t = Math.max(0, Math.round(n)); return Math.floor(t / 60) + 'h' + (t % 60 ? ' ' + (t % 60) + 'm' : '') },

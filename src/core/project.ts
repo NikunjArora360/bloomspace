@@ -43,7 +43,7 @@ export type Card = z.infer<typeof cardSchema>
 
 export const PHASES = ['talk', 'promise', 'look', 'plan', 'building', 'studio'] as const
 export type Phase = (typeof PHASES)[number]
-const NEXT: Record<Phase, Phase[]> = { talk: ['promise'], promise: ['look', 'talk'], look: ['plan', 'promise'], plan: ['building', 'look'], building: ['studio', 'plan'], studio: ['plan'] }
+const NEXT: Record<Phase, Phase[]> = { talk: ['look'], promise: ['look', 'talk'], look: ['plan', 'talk'], plan: ['building', 'look'], building: ['studio', 'plan'], studio: ['plan'] }
 export function go(from: Phase, to: Phase): Phase { if (!NEXT[from].includes(to)) throw new Error(`Can't go from ${from} to ${to}.`); return to }
 
 const commit = z.object({ id: z.string(), at: z.number(), label: z.string(), by: z.enum(['you', 'ai', 'system']), group: z.string(), ops: z.array(opSchema), inverse: z.array(opSchema) })

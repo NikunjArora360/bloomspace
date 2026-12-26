@@ -1,4 +1,5 @@
-import { render, shell, type AssetMap } from '../core/render'
+import { fontCss, fontsOf, loadFonts } from '../core/fonts'
+import { picturesOf, render, shell, type AssetMap } from '../core/render'
 import type { Snapshot } from '../core/critic'
 import type { Row } from '../core/data'
 import type { Site } from '../core/schema'
@@ -7,13 +8,14 @@ import { uid } from '../core/schema'
 export type Rows = Record<string, Row['values'][]>
 export interface Check { ok: boolean; say: string; id: string | null }
 export type FrameEvent =
-  | { t: 'select'; id: string | null } | { t: 'text'; id: string; text: string } | { t: 'move'; id: string; parent: string; index: number } | { t: 'key'; cmd: string }
+  | { t: 'select'; id: string | null } | { t: 'text'; id: string; text: string } | { t: 'move'; id: string; parent: string; index: number } | { t: 'place'; id: string; x: string; y: string } | { t: 'key'; cmd: string }
   | { t: 'page'; page: string } | { t: 'open'; url: string } | { t: 'submit'; req: string; table: string; values: unknown } | { t: 'error'; say: string } | { t: 'calculated'; id: string } | { t: 'measured'; snap: Snapshot }
-export interface Draw { site: Site; assets: AssetMap; mode: 'edit' | 'preview' | 'live' | 'test'; page: string; data: Rows; fresh?: boolean }
+export interface Draw { site: Site; assets: AssetMap; mode: 'edit' | 'preview' | 'live' | 'test'; page: string; data: Rows; fresh?: boolean; /** Hold every animation still, for measuring. */ quiet?: boolean }
 
 const str = (v: unknown, n = 4000) => (typeof v === 'string' ? v.slice(0, n) : '')
 /** The only way in or out of a sealed site. Messages without the right token, or from the wrong window, are ignored. */
 export class Frame {
+  private line: Promise<void> = Promise.resolve(); private wearing: string | null = null; private given = new Set<string>()
   private token = uid('t'); private ready: Promise<void>; private isReady = () => {}; private rev = 0
   private waiting: { rev: number; done: (s: Snapshot) => void }[] = []; private testing: ((r: Check[]) => void) | null = null; dead = false
   constructor(public el: HTMLIFrameElement, private on: (e: FrameEvent) => void) {
@@ -31,6 +33,7 @@ export class Frame {
       case 'text': return this.on({ t: 'text', id: str(m.id, 60), text: str(m.text) })
       case 'move': return this.on({ t: 'move', id: str(m.id, 60), parent: str(m.parent, 60), index: Math.max(0, Number(m.index) | 0) })
       case 'submit': return this.on({ t: 'submit', req: str(m.req, 40), table: str(m.table, 60), values: m.values })
+      case 'place': { const ok = (v: unknown) => typeof v === 'string' && /^-?\d{1,3}(\.\d)?%$/.test(v); if (ok(m.x) && ok(m.y)) this.on({ t: 'place', id: str(m.id, 60), x: m.x, y: m.y }); return }
       case 'key': return this.on({ t: 'key', cmd: str(m.cmd, 20) })
       case 'page': return this.on({ t: 'page', page: str(m.page, 60) })
       case 'open': return this.on({ t: 'open', url: str(m.url, 500) })
@@ -40,8 +43,12 @@ export class Frame {
   }
   draw(d: Draw): Promise<Snapshot | null> {
     const rev = ++this.rev; const names = Object.fromEntries(Object.values(d.site.nodes).filter((n) => n.type === 'form').map((n) => [n.id, n.name]))
-    this.send('draw', { ...render(d.site, d.assets), mode: d.mode, page: d.page, data: d.data, rev, names, fresh: !!d.fresh })
-    return new Promise((done) => { const t = setTimeout(() => { this.waiting = this.waiting.filter((w) => w.rev !== rev); done(null) }, 5000); this.waiting.push({ rev, done: (s) => { clearTimeout(t); done(s) } }) })
+    // Typefaces and pictures are heavy, so each one crosses over once.
+    this.line = this.line.then(async () => {
+      if (rev < this.rev && !d.fresh) return; const faces = fontsOf(d.site); await loadFonts(faces); const wear = faces.join(); const pics = Object.fromEntries(picturesOf(d.site).filter((id) => d.assets[id] && !this.given.has(id)).map((id) => [id, d.assets[id].data])); Object.keys(pics).forEach((k) => this.given.add(k))
+      this.send('draw', { ...render(d.site), ...(wear !== this.wearing ? { fonts: fontCss(faces) } : {}), pics, mode: d.mode, page: d.page, data: d.data, rev, names, fresh: !!d.fresh, quiet: !!d.quiet }); this.wearing = wear
+    }).catch(() => {})
+    return new Promise((done) => { const t = setTimeout(() => { this.waiting = this.waiting.filter((w) => w.rev !== rev); done(null) }, 8000); this.waiting.push({ rev, done: (s) => { clearTimeout(t); done(s) } }) })
   }
   data(data: Rows) { this.send('data', { data }) }
   select(id: string | null, name: string, reveal = false) { this.send('select', { id, name, reveal }) }
